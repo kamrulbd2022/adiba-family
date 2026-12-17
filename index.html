@@ -809,7 +809,7 @@ body.printing-modal > .hg-top,body.printing-modal > .hg-navbar,body.printing-mod
         </div>
       </div>
       <div class="no-print flex items-center gap-1.5 shrink-0">
-        <button onclick="printModal()" title="প্রিন্ট করুন" class="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-sky-800 dark:text-sky-300 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-sky-900 flex items-center gap-1.5"><i class="fa-solid fa-print"></i><span class="hidden sm:inline">প্রিন্ট</span></button><button onclick="mnSavePhoto()" class="h-9 px-3 rounded-xl bg-emerald-600 text-white text-sm">Save</button>
+        <button onclick="printModal()" title="প্রিন্ট করুন" class="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-sky-800 dark:text-sky-300 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-sky-900 flex items-center gap-1.5"><i class="fa-solid fa-print"></i><span class="hidden sm:inline">প্রিন্ট</span></button><button onclick="printModal()" class="h-9 px-3 rounded-xl bg-emerald-600 text-white text-sm">PDF Save</button>
         <button onclick="closeModal()" title="বন্ধ করুন" class="w-9 h-9 rounded-xl hover:bg-slate-100 dark:hover:bg-sky-900 text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
     </div>
@@ -2269,6 +2269,6 @@ if(MNTOK)mnState("লগইন আছে");
 
 <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"></script>
 <script>async function mnSavePhoto(){var el=document.querySelector("#modal > div")||document.body;document.body.classList.add("printing-modal");document.querySelectorAll(".print-only").forEach(function(e){e.style.display="block"});document.querySelectorAll(".no-print,#modal > div > div:first-child").forEach(function(e){e.dataset.mn=e.style.display;e.style.display="none"});await document.fonts.ready;var swaps=[];el.querySelectorAll("input").forEach(function(i){var sp=document.createElement("span");sp.textContent=i.value||i.placeholder||"";sp.style.cssText=getComputedStyle(i).cssText+";display:block";i.style.display="none";i.after(sp);swaps.push([i,sp])});var dataUrl=await htmlToImage.toPng(el,{pixelRatio:2});var c={toDataURL:function(){return dataUrl}};swaps.forEach(function(x){x[0].style.display="";x[1].remove()});document.body.classList.remove("printing-modal");document.querySelectorAll(".print-only").forEach(function(e){e.style.display=""});document.querySelectorAll(".no-print,#modal > div > div:first-child").forEach(function(e){e.style.display=e.dataset.mn||""});var a=document.createElement("a");a.download="madina-family.png";a.href=c.toDataURL("image/png");a.click()}</script>
-<style>@media print{button[onclick="mnSavePhoto()"]{display:none!important}}</style>
+<style>@media print{button[onclick="printModal()"]{display:none!important}}</style>
 <script>window.addEventListener("load",function(){var m=document.getElementById("modules"),n=document.getElementById("hg-navbar");if(m&&n)n.after(m)});</script><script>window.addEventListener("load",function(){var b=document.querySelector(".hg-banner"),n=document.getElementById("hg-navbar");if(b&&n)n.before(b)});</script></body>
 </html>
