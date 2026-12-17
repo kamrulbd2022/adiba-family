@@ -2240,10 +2240,10 @@ load(); applyTheme(); renderHeader(); renderHero(); renderCards(); initLock();
 <input id="mnPass" type="password" placeholder="পাসওয়ার্ড" style="padding:8px;border:1px solid #ccc;border-radius:8px;width:110px">
 <button onclick="mnAuth(false)" style="padding:8px 12px;border:0;border-radius:8px;background:#0a2540;color:#fff">লগইন</button>
 <button onclick="mnAuth(true)" style="padding:8px 12px;border:0;border-radius:8px;background:#c0392b;color:#fff">নতুন অ্যাকাউন্ট</button>
-<span id="mnState" style="font-size:13px"></span></div>
+<button onclick="mnLogout()" style="padding:8px 12px;border:0;border-radius:8px;background:#555;color:#fff">লগআউট</button> <span id="mnState" style="font-size:13px"></span></div>
 <script>
 var MNKEY="AIzaSyDDs78QoZFmgSiYaSPqaccAiVboBBmcn8Y",MNTOK=localStorage.getItem("mn_tok")||"",MNUID=localStorage.getItem("mn_uid")||"";
-function mnState(t){document.getElementById("mnState").textContent=t}
+function mnLogout(){localStorage.removeItem("mn_tok");localStorage.removeItem("mn_uid");location.reload()} function mnState(t){document.getElementById("mnState").textContent=t}
 async function mnAuth(signup){
  var e=document.getElementById("mnEmail").value,p=document.getElementById("mnPass").value;
  var url="https://identitytoolkit.googleapis.com/v1/accounts:"+(signup?"signUp":"signInWithPassword")+"?key="+MNKEY;
