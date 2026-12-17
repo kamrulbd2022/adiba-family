@@ -2266,5 +2266,9 @@ async function mnPush(){
 setInterval(mnPush,15000);
 if(MNTOK)mnState("লগইন আছে");
 </script>
+<button onclick="mnSavePhoto()" style="position:fixed;bottom:16px;right:16px;z-index:9999;padding:12px 18px;border:0;border-radius:12px;background:#0a7a4b;color:#fff;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.3)">ছবি হিসেবে সেভ</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>async function mnSavePhoto(){var b=document.getElementById("mnLogin");if(b)b.style.display="none";var c=await html2canvas(document.body,{scale:3,useCORS:true});if(b)b.style.display="";var a=document.createElement("a");a.download="madina-family.png";a.href=c.toDataURL("image/png");a.click()}</script>
+<style>@media print{button[onclick="mnSavePhoto()"]{display:none!important}}</style>
 </body>
 </html>
