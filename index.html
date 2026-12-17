@@ -617,7 +617,7 @@ body.printing-modal > .hg-top,body.printing-modal > .hg-navbar,body.printing-mod
 #modal.hidden{display:none !important}
 #modal.flex{display:flex !important}
 </style>
-<style>body{font-family:"Hind Siliguri","Noto Sans Bengali",sans-serif!important}button{border-radius:12px!important}</style><style>@media print{#mnLogin{display:none!important}}</style><style>header.hg-top{display:none!important}</style><style>.hg-search:has(#card-search){display:none!important}</style><style>#fb-login{display:none!important}</style><style>button:has([data-i18n="b_backup"]),button:has([data-i18n="b_import"]){display:none!important}</style><style>@media print{#mn-letterhead{display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#mn-letterhead *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style><style>#hg-navbar{z-index:1!important}#modal{z-index:100!important}</style></head>
+<style>body{font-family:"Hind Siliguri","Noto Sans Bengali",sans-serif!important}button{border-radius:12px!important}</style><style>@media print{#mnLogin{display:none!important}}</style><style>header.hg-top{display:none!important}</style><style>.hg-search:has(#card-search){display:none!important}</style><style>#fb-login{display:none!important}</style><style>button:has([data-i18n="b_backup"]),button:has([data-i18n="b_import"]){display:none!important}</style><style>@media print{#mn-letterhead{display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#mn-letterhead *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style><style>#hg-navbar{z-index:1!important}#modal{z-index:100!important}</style><style>@media(max-width:640px){#mnLogin{left:8px;right:8px;top:8px}#mnLogin input{width:46%!important}.hg-banner{padding-top:96px!important}.hg-banner-in{padding:10px 12px!important}.hg-banner-logo{width:60px!important;height:60px!important}.hg-banner-tx h1{font-size:22px!important}}</style></head>
 <body class="bg-mesh text-sky-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors">
 
 <!-- Top bar -->
@@ -1478,7 +1478,7 @@ function renderMBudget(){
   const tile = (id, l, v, c, ic) => `<div class="p-3.5 rounded-2xl border ${c}"><p class="text-[11px] font-semibold">${l}</p><h4 id="${id}" class="text-lg font-bold mt-0.5">${v}</h4></div>`;
   const nav = (d, ic) => `<button onclick="mbShift(${d})" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100"><i class="fa-solid ${ic}"></i></button>`;
   $('m-body').innerHTML = `
-    ${letterhead(monthName(ym) + ' মাসের বাজেট', `<span id="mb_mgr_print" style="margin-left:18px;font-size:8px;color:#1f4a3a">ম্যানেজার: ${esc(sh.manager || '')}</span>`)}
+    ${letterhead(monthName(ym) + ' মাসের বাজেট', `<span id="mb_mgr_print" style="display:inline-block;margin-left:18px;font-size:11px;font-weight:800;color:#7b2d8b;background:#ffffff;border:2px solid #7b2d8b;border-radius:8px;padding:3px 12px">ম্যানেজার: ${esc(sh.manager || '')}</span>`)}
     <div class="no-print flex items-center flex-wrap gap-x-4 gap-y-2"><h4 class="text-base font-bold" style="color:#b0206b">${monthName(ym)} মাসের বাজেট</h4>
       <label class="flex items-center gap-2 text-sm font-semibold" style="color:#1f4a3a">ম্যানেজার:
         <input type="text" value="${esc(sh.manager || '')}" placeholder="নাম লিখুন" oninput="mbMgr(this.value)" class="${inputCls} !w-44"></label></div>
