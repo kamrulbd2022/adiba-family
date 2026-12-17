@@ -1486,10 +1486,10 @@ function renderMBudget(){
       <input type="month" value="${ym}" onchange="if(this.value){cur.month=this.value;renderMBudget()}" class="${inputCls} flex-1">${nav(1, 'fa-chevron-right')}</div>
     ${chips.length ? `<div class="no-print flex flex-wrap gap-1.5">${chips.map(m => { const s = mbFind(m), ok = s.sent && !s.dirty;
       return `<button onclick="cur.month='${m}';renderMBudget()" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border ${m === ym ? 'text-white' : ''}" style="${m === ym ? 'background:#1f4a3a;border-color:#1f4a3a' : 'border-color:#d6dfda;background:#fff'}">${ok ? '<i class="fa-solid fa-circle-check" style="color:#059669"></i> ' : ''}${monthLabel(m)}</button>`; }).join('')}</div>` : ''}
-    <div class="no-print grid grid-cols-3 gap-2.5">
-      ${tile('mb_inc', 'আয়', taka(ti), 'bg-emerald-50 border-emerald-100 text-emerald-700', 'fa-arrow-trend-up')}
-      ${tile('mb_exp', 'ব্যয়', taka(te), 'bg-rose-50 border-rose-100 text-rose-700', 'fa-arrow-trend-down')}
-      ${tile('mb_bal', 'ক্যাশ', taka(ti - te), 'bg-sky-50 border-sky-100 text-sky-800', 'fa-chart-column')}
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:4px 0">
+      <div style="background:#ecfdf5;border:2px solid #059669;border-radius:14px;padding:12px 16px"><p style="font-size:13px;font-weight:700;color:#059669;margin:0">আয়</p><h4 id="mb_inc" style="font-size:24px;font-weight:800;color:#065f46;margin:2px 0 0">${taka(ti)}</h4></div>
+      <div style="background:#fff1f2;border:2px solid #e11d48;border-radius:14px;padding:12px 16px"><p style="font-size:13px;font-weight:700;color:#e11d48;margin:0">ব্যয়</p><h4 id="mb_exp" style="font-size:24px;font-weight:800;color:#881337;margin:2px 0 0">${taka(te)}</h4></div>
+      <div style="background:#f0f9ff;border:2px solid #0284c7;border-radius:14px;padding:12px 16px"><p style="font-size:13px;font-weight:700;color:#0284c7;margin:0">ক্যাশ</p><h4 id="mb_bal" style="font-size:24px;font-weight:800;color:#0c4a6e;margin:2px 0 0">${taka(ti - te)}</h4></div>
     </div>
     <div class="no-print p-3 rounded-2xl border border-slate-200 bg-white space-y-2.5">
       <div id="mb_status" class="text-xs font-semibold">${mbStatusHtml(real)}</div>
