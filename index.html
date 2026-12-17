@@ -1927,4 +1927,35 @@ function printCards(id){
     .n{font-size:13pt;font-weight:700;color:#064e2e;line-height:1.15}.r{font-size:9pt;color:#c0272d;font-weight:700;margin-bottom:1mm}.i p{font-size:8pt;line-height:1.35}
     .f{display:flex;justify-content:space-between;padding:0 3mm 1mm;font-size:6.5pt;color:#52665a}
     .s{height:1.6mm;background:linear-gradient(90deg,#0c9c54 0 30%,#fccc24 30% 55%,#e42424 55% 75%,#9c2484 75% 90%,#0c549c 90% 100%)}`;
-  const html = `<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>সদস্য কার্ড</title><style>${css}</style></head><body><div class="g">${cards}</div></body></html>
+  const html = `<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>সদস্য কার্ড</title><style>${css}</style></head><body><div class="g">${cards}</div><div id="mnLogin" style="position:fixed;top:10px;right:10px;z-index:9999;background:#fff;border-radius:14px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-family:sans-serif;max-width:94vw">
+<input id="mnEmail" type="email" placeholder="ইমেইল" style="padding:8px;border:1px solid #ccc;border-radius:8px;width:150px">
+<input id="mnPass" type="password" placeholder="পাসওয়ার্ড" style="padding:8px;border:1px solid #ccc;border-radius:8px;width:110px">
+<button onclick="mnAuth(false)" style="padding:8px 12px;border:0;border-radius:8px;background:#0a2540;color:#fff">লগইন</button>
+<button onclick="mnAuth(true)" style="padding:8px 12px;border:0;border-radius:8px;background:#c0392b;color:#fff">নতুন অ্যাকাউন্ট</button>
+<span id="mnState" style="font-size:13px"></span></div>
+<script>
+var MNKEY="AIzaSyDDs78QoZFmgSiYaSPqaccAiVboBBmcn8Y",MNTOK=localStorage.getItem("mn_tok")||"",MNUID=localStorage.getItem("mn_uid")||"";
+function mnState(t){document.getElementById("mnState").textContent=t}
+async function mnAuth(signup){
+ var e=document.getElementById("mnEmail").value,p=document.getElementById("mnPass").value;
+ var url="https://identitytoolkit.googleapis.com/v1/accounts:"+(signup?"signUp":"signInWithPassword")+"?key="+MNKEY;
+ var r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:e,password:p,returnSecureToken:true})});
+ var d=await r.json(); if(!r.ok){mnState("হয়নি: "+(d.error&&d.error.message||""));return}
+ MNTOK=d.idToken;MNUID=d.localId;localStorage.setItem("mn_tok",MNTOK);localStorage.setItem("mn_uid",MNUID);
+ mnState("লগইন হয়েছে"); mnPull();
+}
+async function mnPull(){
+ if(!MNTOK)return;
+ var r=await fetch("https://firestore.googleapis.com/v1/projects/madina-news-8f783/databases/(default)/documents/family/"+MNUID,{headers:{Authorization:"Bearer "+MNTOK}});
+ if(r.ok){var d=await r.json();var v=d.fields&&d.fields.data&&d.fields.data.stringValue;if(v&&v!==localStorage.getItem("madiba_family_v2")){localStorage.setItem("madiba_family_v2",v);location.reload();return}}
+ mnPush();
+}
+async function mnPush(){
+ if(!MNTOK)return;
+ var v=localStorage.getItem("madiba_family_v2")||"{}";
+ await fetch("https://firestore.googleapis.com/v1/projects/madina-news-8f783/databases/(default)/documents/family/"+MNUID,{method:"PATCH",headers:{Authorization:"Bearer "+MNTOK,"Content-Type":"application/json"},body:JSON.stringify({fields:{data:{stringValue:v}}})});
+}
+setInterval(mnPush,15000);
+if(MNTOK)mnState("লগইন আছে");
+</script>
+</body></html>
