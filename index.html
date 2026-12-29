@@ -1675,35 +1675,80 @@ function psFilterLabel(){
   const fx = PS_FIXED.find(x => x.k === f);
   return fx ? fx.t : f;
 }
-function psSetFilter(k){ cur.psFilter = k || ''; renderPersonal(); }
+function psKeyRe(key){
+  const map = {shabana:/শাবানা|shabana|sabana|shaba/i, tanzina:/তানজিনা|tanzina/i, home:/হোম|home|সংসার|ঘর|ghor/i};
+  return map[key] || null;
+}
+function psTkEntry(key){
+  const alias = {'কামরুল':'kamrul','আবাবিল':'ababil','মাদিহা':'madiha','আফা':'afa','তামান্না':'tamanna','আদিবা':'adiba','আমিনা':'amina','সুন্নি':'sunni','আরিশা':'arisha','মারওয়া':'marwa','Marwa':'marwa','তাহুরা':'tahura','মাজই':'majoi','খরচ':'khoroch'};
+  const k = alias[key] || key;
+  return TK_NAMES.find(x => x.k === k || x.t === key);
+}
+function psNameMatch(key, name){
+  const n = String(name || '').trim(); if(!n) return false;
+  const re = psKeyRe(key); if(re) return re.test(n);
+  const tk = psTkEntry(key); if(tk && !tk.sender) return tk.re.test(n);
+  return n.toLowerCase().includes(String(key).toLowerCase());
+}
+/* সবসময়ের পুরো তালিকা: হিসাবের সব মাস + Tanzina শিট + টাকার হিসাব */
+function psAllEntries(key){
+  const out = [];
+  (DB.data.personal || []).slice().sort((a, b) => a.ym < b.ym ? -1 : 1).forEach(sh => {
+    [['inc','আয়'],['exp','ব্যয়']].forEach(([sec, label]) => {
+      (sh[sec] || []).forEach(r => {
+        if(!mbEmpty(r) && psNameMatch(key, r.name))
+          out.push({src:'হিসাব', date:monthLabel(sh.ym), name:r.name, kind:label, amount:mbNum(r.amount)});
+      });
+    });
+  });
+  tzData().rows.forEach(r => {
+    if((key === 'tanzina' || psNameMatch(key, r.name)) && (String(r.name || '').trim() || mbNum(r.amount)))
+      out.push({src:'Tanzina', date:r.date || '', name:r.name || '', kind:'ব্যয়', amount:mbNum(r.amount)});
+  });
+  const tk = psTkEntry(key);
+  tkData().rows.forEach(r => {
+    const hit = tk ? (tk.sender ? tk.re.test(String(r.sender || '')) : tk.re.test(String(r.name || '')))
+                   : (psNameMatch(key, r.name) || psNameMatch(key, r.sender));
+    if(!hit) return;
+    const amt = key === 'shabana' ? mbNum(r.shabana) : mbNum(r.amount);
+    out.push({src:'টাকার হিসাব', date:r.date || '', name:(r.sender ? r.sender + ' · ' : '') + (r.name || ''),
+              kind:'ব্যয়', amount:amt, note:(key === 'shabana' && !amt) ? 'শাবানার আলাদা টাকা লেখা নেই' : ''});
+  });
+  return out;
+}
+const psAllTotal = key => psAllEntries(key).reduce((a, e) => a + e.amount, 0);
+function psAllHtml(){
+  const rows = psAllEntries(cur.psFilter), total = rows.reduce((a, e) => a + e.amount, 0);
+  const srcs = ['হিসাব','Tanzina','টাকার হিসাব'].map(src => {
+    const r = rows.filter(e => e.src === src);
+    return r.length ? `${src}: <b>${taka(r.reduce((a, e) => a + e.amount, 0))}</b> (${bn(r.length)} সারি)` : '';
+  }).filter(Boolean).join(' · ');
+  return `<div class="space-y-1.5">
+    <div style="background:#fdf2f8;border:2px solid #b0206b;border-radius:10px;padding:6px 10px;text-align:center;font-size:14px;font-weight:800;color:#881337">সর্বমোট (সবসময়) — ${esc(psFilterLabel())}: ${taka(total)}
+      ${srcs ? `<div style="font-size:11.5px;font-weight:600;color:#5b6770">${srcs}</div>` : ''}</div>
+    <div class="xl-wrap"><table class="xl xl-exp"><colgroup><col style="width:2.2rem"><col style="width:6.4rem"><col style="width:5.4rem"><col><col style="width:3.4rem"><col style="width:6rem"></colgroup>
+      <thead><tr><th>No</th><th>তারিখ/মাস</th><th>শিট</th><th>বিবরণ</th><th>ধরন</th><th style="text-align:right">টাকা</th></tr></thead>
+      <tbody>${rows.length ? rows.map((e, n) => `<tr><td class="xl-n">${bn(n + 1)}</td><td>${esc(e.date)}</td><td>${esc(e.src)}</td><td>${esc(e.name)}${e.note ? ` <span style="color:#94a3b8;font-size:11px">(${esc(e.note)})</span>` : ''}</td><td>${esc(e.kind)}</td><td style="text-align:right;font-weight:700">${e.amount ? taka(e.amount) : '—'}</td></tr>`).join('')
+        : `<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:10px">এই নামে কোনো হিসাব নেই</td></tr>`}</tbody>
+      <tfoot><tr><td></td><td></td><td></td><td>সর্বমোট</td><td></td><td style="text-align:right">${taka(total)}</td></tr></tfoot></table></div>
+    <p class="no-print text-[11px] text-slate-400">সব মাস ও সব শিট মিলিয়ে পুরো তালিকা। কোনো সারি বদলাতে "সবাই" চেপে নিজ নিজ শিটে যান।</p></div>`;
+}
+function psSetFilter(k){ cur.psFilter = k || ''; if(k) cur.psTab = 'hisab'; renderPersonal(); }
 function psFilterChipsHtml(tab, rowsList){
   const allRows = rowsList.flat();
-  const totalFor = key => {
-    const old = cur.psFilter; cur.psFilter = key;
-    const t = allRows.filter(r => psMatch(r.name, tab)).reduce((a, r) => a + mbNum(r.amount), 0);
-    cur.psFilter = old; return t;
-  };
   const seen = new Map();
   allRows.forEach(r => {
     const n = String(r.name || '').trim();
     if(n && !seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n);
   });
   const names = [...seen.values()].filter(n => !PS_FIXED.some(f => f.re.test(n)));
-  const chip = (key, label, total) => {
+  const chip = (key, label) => {
     const on = (cur.psFilter || '') === key;
-    return `<button type="button" data-k="${esc(key)}" onclick="psSetFilter(this.dataset.k)" style="flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1.5px solid ${on ? '#1f4a3a' : '#d6dfda'};background:${on ? '#1f4a3a' : '#fff'};color:${on ? '#fff' : '#1f4a3a'};font-size:12.5px;font-weight:700;white-space:nowrap">${esc(label)}${key ? ` <span style="opacity:.75;font-weight:600">${taka(total)}</span>` : ''}</button>`;
+    return `<button type="button" data-k="${esc(key)}" onclick="psSetFilter(this.dataset.k)" style="flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1.5px solid ${on ? '#1f4a3a' : '#d6dfda'};background:${on ? '#1f4a3a' : '#fff'};color:${on ? '#fff' : '#1f4a3a'};font-size:12.5px;font-weight:700;white-space:nowrap">${esc(label)}</button>`;
   };
-  let summary = '';
-  if(cur.psFilter){
-    if(tab === 'tanzina'){
-      summary = `<div class="no-print" style="font-size:12.5px;color:#5b6770;padding-bottom:4px">শুধু <b style="color:#b0206b">${esc(psFilterLabel())}</b> দেখানো হচ্ছে · মোট <b id="ps_f_exp" style="color:#b0206b">${taka(psFilteredSum(rowsList[0], tab))}</b></div>`;
-    } else {
-      summary = `<div class="no-print" style="font-size:12.5px;color:#5b6770;padding-bottom:4px">শুধু <b style="color:#b0206b">${esc(psFilterLabel())}</b> দেখানো হচ্ছে · আয় <b id="ps_f_inc" style="color:#065f46">${taka(psFilteredSum(rowsList[0], tab))}</b> · ব্যয় <b id="ps_f_exp" style="color:#881337">${taka(psFilteredSum(rowsList[1], tab))}</b></div>`;
-    }
-  }
   return `<div class="no-print" style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch">
-      ${chip('', 'সবাই', 0)}${PS_FIXED.map(f => chip(f.k, f.t, totalFor(f.k))).join('')}${names.map(n => chip(n, n, totalFor(n))).join('')}
-    </div>${summary}`;
+      ${chip('', 'সবাই')}${PS_FIXED.map(f => chip(f.k, f.t)).join('')}${names.map(n => chip(n, n)).join('')}
+    </div>`;
 }
 function psSheet(ym, create){
   let s = psFind(ym);
@@ -1748,12 +1793,22 @@ function renderPersonal(){
   const ti = psFilteredSum(sh.inc, 'hisab'), te = psFilteredSum(sh.exp, 'hisab');
   const chips = psList().map(s => s.ym).sort().reverse();
   const nav = (d, ic) => `<button onclick="psShift(${d})" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100"><i class="fa-solid ${ic}"></i></button>`;
+  if(cur.psFilter){
+    $('m-body').innerHTML = `
+    ${letterhead('ব্যক্তিগত — ' + psFilterLabel() + ' সর্বমোট')}
+    <div class="no-print flex items-center flex-wrap gap-x-4 gap-y-2"><h4 class="text-base font-bold" style="color:#b0206b"><i class="fa-solid fa-lock"></i> ব্যক্তিগত — ${esc(psFilterLabel())} সর্বমোট</h4>
+      <span class="text-[11px] text-slate-500">শুধু আমার ব্যক্তিগত হিসাব</span></div>
+    ${psTabsHtml()}
+    ${psFilterChipsHtml('hisab', [(DB.data.personal || []).flatMap(x => x.inc), (DB.data.personal || []).flatMap(x => x.exp)])}
+    ${psAllHtml()}`;
+    return;
+  }
   $('m-body').innerHTML = `
     ${letterhead('ব্যক্তিগত — ' + monthName(ym))}
     <div class="no-print flex items-center flex-wrap gap-x-4 gap-y-2"><h4 class="text-base font-bold" style="color:#b0206b"><i class="fa-solid fa-lock"></i> ব্যক্তিগত — ${monthName(ym)}</h4>
       <span class="text-[11px] text-slate-500">শুধু আমার ব্যক্তিগত হিসাব</span></div>
     ${psTabsHtml()}
-    ${psFilterChipsHtml('hisab', [sh.inc, sh.exp])}
+    ${psFilterChipsHtml('hisab', [(DB.data.personal || []).flatMap(x => x.inc), (DB.data.personal || []).flatMap(x => x.exp)])}
     <div class="no-print flex items-center gap-2">${nav(-1, 'fa-chevron-left')}
       <input type="month" value="${ym}" onchange="if(this.value){cur.month=this.value;renderPersonal()}" class="${inputCls} flex-1">${nav(1, 'fa-chevron-right')}</div>
     ${chips.length ? `<div class="no-print flex flex-wrap gap-1.5">${chips.map(m =>
@@ -1918,16 +1973,10 @@ function tkSetFilter(k){ cur.tkFilter = k || ''; renderTakar(); }
 function tkChipsHtml(){
   const chip = (key, label) => {
     const on = (cur.tkFilter || '') === key;
-    let tot = '';
-    if(key){
-      const old = cur.tkFilter; cur.tkFilter = key;
-      tot = ' <span style="opacity:.75;font-weight:600">' + taka(tkTotal()) + '</span>';
-      cur.tkFilter = old;
-    }
-    return `<button type="button" onclick="tkSetFilter('${key}')" style="flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1.5px solid ${on ? '#1f4a3a' : '#d6dfda'};background:${on ? '#1f4a3a' : '#fff'};color:${on ? '#fff' : '#1f4a3a'};font-size:12.5px;font-weight:700;white-space:nowrap">${label}${tot}</button>`;
+    return `<button type="button" onclick="tkSetFilter('${key}')" style="flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1.5px solid ${on ? '#1f4a3a' : '#d6dfda'};background:${on ? '#1f4a3a' : '#fff'};color:${on ? '#fff' : '#1f4a3a'};font-size:12.5px;font-weight:700;white-space:nowrap">${label}</button>`;
   };
   const f = tkName();
-  const summary = f ? `<div class="no-print" style="font-size:12.5px;color:#5b6770;padding-bottom:4px">শুধু <b style="color:#b0206b">${f.t}</b> · ${bn(tkVisible().length)} সারি · মোট <b id="tk_f_total" style="color:#b0206b">${taka(tkTotal())}</b>${f.k === 'shabana' ? ' <span>(শাবানার আলাদা কলামের টাকা)</span>' : ''}</div>` : '';
+  const summary = f ? `<div class="no-print" style="font-size:12.5px;color:#5b6770;padding-bottom:4px">শুধু <b style="color:#b0206b">${f.t}</b> · সর্বমোট (সবসময়) · ${bn(tkVisible().length)} সারি · মোট <b id="tk_f_total" style="color:#b0206b">${taka(tkTotal())}</b>${f.k === 'shabana' ? ' <span>(শাবানার আলাদা কলামের টাকা)</span>' : ''}</div>` : '';
   return `<div class="no-print" style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch">${chip('', 'সবাই')}${TK_NAMES.map(n => chip(n.k, n.t)).join('')}</div>${summary}`;
 }
 function tkRowHtml(i, r, no){
@@ -2002,7 +2051,10 @@ function renderAed(){
     <div class="no-print flex items-center flex-wrap gap-x-4 gap-y-2"><h4 class="text-base font-bold" style="color:#b0206b"><i class="fa-solid fa-lock"></i> ব্যক্তিগত — AED হিসাব</h4>
       <span class="text-[11px] text-slate-500">শুধু আমার ব্যক্তিগত হিসাব</span></div>
     ${psTabsHtml()}
-    ${psAedHtml()}`;
+    ${psAedHtml()}
+    ${aedListHtml()}
+    <div class="no-print flex justify-end pt-1">
+      <button onclick="aedListSave()" class="px-6 h-10 rounded-xl text-white text-sm font-semibold shadow hover:opacity-90" style="background:#1f4a3a"><i class="fa-solid fa-floppy-disk"></i> সেভ করুন</button></div>`;
   psAedCalc();
 }
 function psAedHtml(){
@@ -2028,6 +2080,91 @@ function psAedCalc(src){
   DB.meta.psAed = {aed:$('ps_aed').value, rate:$('ps_rate').value, tk:$('ps_tk').value};
   clearTimeout(psAedCalc.t); psAedCalc.t = setTimeout(save, 400);
 }
+/* Personal: AED তালিকা */
+function aedListData(){
+  if(!DB.data.personalAedList || !Array.isArray(DB.data.personalAedList.rows)){
+    const d = new Date(), dt = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
+    DB.data.personalAedList = {rows:[{date:dt, aed:'1500', rate:'34.35'}]};
+  }
+  return DB.data.personalAedList;
+}
+const aedRowCalc = r => { const aed = mbNum(r.aed), rate = mbNum(r.rate), tk = aed * rate, bonus = tk * 0.025; return {aed, rate, tk, bonus, total:tk + bonus}; };
+const aedFmt = n => (Math.round(n * 100) / 100).toLocaleString('en-IN');
+function aedListRowHtml(i, r, no){
+  const c = aedRowCalc(r);
+  const cell = (k, v, cls, ph, mode) => `<input value="${esc(v)}" data-aedl="${k}" data-i="${i}" ${mode ? `inputmode="${mode}"` : ''} autocomplete="off" placeholder="${ph}" oninput="aedListEdit(${i},'${k}',this)" onkeydown="aedListKey(event,this)" class="xl-in ${cls}">`;
+  return `<tr><td class="xl-n">${bn(no ?? (i + 1))}</td><td>${cell('date', r.date, '', 'Date')}</td><td>${cell('aed', r.aed, 'text-right', '0', 'decimal')}</td><td>${cell('rate', r.rate, 'text-right', '34.35', 'decimal')}</td>
+    <td style="text-align:right;font-weight:700" id="aedl_tk_${i}">${c.tk ? taka(c.tk) : '—'}</td><td style="text-align:right" id="aedl_bn_${i}">${c.bonus ? taka(c.bonus) : '—'}</td><td style="text-align:right;font-weight:800" id="aedl_tt_${i}">${c.total ? taka(c.total) : '—'}</td>
+    <td class="xl-x no-print"><button type="button" tabindex="-1" onclick="aedListDelRow(${i})" title="সারি মুছুন" class="text-rose-500"><i class="fa-solid fa-xmark text-xs"></i></button></td></tr>`;
+}
+function aedListHtml(){
+  const rows = aedListData().rows;
+  const g = rows.reduce((a, r) => { const c = aedRowCalc(r); a.aed += c.aed; a.tk += c.tk; a.bonus += c.bonus; a.total += c.total; return a; }, {aed:0, tk:0, bonus:0, total:0});
+  return `<div class="space-y-1.5">
+    <div class="flex items-center justify-between font-bold text-sm" style="color:#0c4a6e"><span>AED তালিকা</span>
+      <span class="no-print flex gap-1.5"><button type="button" onclick="aedListTrim()" class="px-2.5 h-7 rounded-lg border border-rose-200 text-[11px] font-semibold bg-white text-rose-600"><i class="fa-solid fa-eraser"></i> ফাঁকা সারি মুছুন</button>
+      <button type="button" onclick="aedListAddRow()" class="px-2.5 h-7 rounded-lg border border-slate-200 text-[11px] font-semibold bg-white" style="color:#1f4a3a"><i class="fa-solid fa-plus"></i> সারি যোগ</button></span></div>
+    <div class="xl-wrap"><table class="xl xl-exp"><colgroup><col style="width:2.2rem"><col style="width:6.2rem"><col style="width:5.2rem"><col style="width:4.6rem"><col style="width:6rem"><col style="width:5.6rem"><col style="width:6.4rem"><col style="width:1.8rem"></colgroup>
+      <thead><tr><th>No</th><th>Date</th><th style="text-align:right">AED</th><th style="text-align:right">রেট</th><th style="text-align:right">টাকা</th><th style="text-align:right">বোনাস ২.৫%</th><th style="text-align:right">বোনাসসহ মোট</th><th class="no-print"></th></tr></thead>
+      <tbody id="aedl_tb">${rows.map((r, i) => aedListRowHtml(i, r)).join('')}</tbody>
+      <tfoot><tr><td></td><td>সর্বমোট</td><td id="aedl_g_aed" style="text-align:right">${aedFmt(g.aed)}</td><td></td><td id="aedl_g_tk" style="text-align:right">${taka(g.tk)}</td><td id="aedl_g_bn" style="text-align:right">${taka(g.bonus)}</td><td id="aedl_g_tt" style="text-align:right">${taka(g.total)}</td><td class="no-print"></td></tr></tfoot></table></div></div>`;
+}
+function aedListTotals(){
+  const rows = aedListData().rows, g = {aed:0, tk:0, bonus:0, total:0};
+  rows.forEach((r, i) => {
+    const c = aedRowCalc(r); g.aed += c.aed; g.tk += c.tk; g.bonus += c.bonus; g.total += c.total;
+    const set = (id, t) => { const e = $(id); if(e) e.textContent = t; };
+    set('aedl_tk_' + i, c.tk ? taka(c.tk) : '—'); set('aedl_bn_' + i, c.bonus ? taka(c.bonus) : '—'); set('aedl_tt_' + i, c.total ? taka(c.total) : '—');
+  });
+  const set = (id, t) => { const e = $(id); if(e) e.textContent = t; };
+  set('aedl_g_aed', aedFmt(g.aed)); set('aedl_g_tk', taka(g.tk)); set('aedl_g_bn', taka(g.bonus)); set('aedl_g_tt', taka(g.total));
+}
+function aedListEdit(i, c, el){
+  if(c !== 'date'){ const v = el.value.replace(/[^0-9০-৯.,+]/g, ''); if(v !== el.value) el.value = v; }
+  const rows = aedListData().rows, r = rows[i]; if(!r) return;
+  r[c] = el.value; aedListTotals();
+  clearTimeout(aedListEdit.t); aedListEdit.t = setTimeout(save, 300);
+  if(i === rows.length - 1 && (String(r.date || '').trim() || String(r.aed || '').trim())) aedListAppend();
+}
+function aedListAppend(){
+  const rows = aedListData().rows; rows.push({date:'', aed:'', rate:'34.35'});
+  const i = rows.length - 1, tb = $('aedl_tb');
+  if(tb) tb.insertAdjacentHTML('beforeend', aedListRowHtml(i, rows[i], tb.querySelectorAll('tr').length + 1));
+  save();
+}
+function aedListAddRow(){
+  aedListAppend();
+  const i = aedListData().rows.length - 1, n = document.querySelector(`#m-body input[data-aedl="date"][data-i="${i}"]`);
+  if(n) n.focus();
+}
+function aedListTrim(){
+  const d = aedListData(), empty = r => !String(r.date || '').trim() && !String(r.aed || '').trim();
+  const blanks = d.rows.filter(empty).length;
+  if(!blanks){ toast('মুছে ফেলার মতো ফাঁকা সারি নেই'); return; }
+  d.rows = d.rows.filter(r => !empty(r));
+  if(!d.rows.length) d.rows.push({date:'', aed:'', rate:'34.35'});
+  save(); renderAed(); toast(bn(blanks) + 'টি ফাঁকা সারি মুছে ফেলা হয়েছে ✓');
+}
+function aedListDelRow(i){
+  const d = aedListData();
+  if(d.rows.length <= 1) d.rows[0] = {date:'', aed:'', rate:'34.35'}; else d.rows.splice(i, 1);
+  save(); renderAed();
+}
+function aedListKey(e, el){
+  const k = e.key; if(!['Enter', 'ArrowDown', 'ArrowUp'].includes(k)) return;
+  e.preventDefault();
+  const i = +el.dataset.i, c = el.dataset.aedl, t = k === 'ArrowUp' ? i - 1 : i + 1;
+  if(t < 0) return;
+  const q = () => document.querySelector(`#m-body input[data-aedl="${c}"][data-i="${t}"]`);
+  let n = q();
+  if(!n && k === 'Enter' && el.value.trim()){ aedListAppend(); n = q(); }
+  if(n){ n.focus(); n.select(); }
+}
+function aedListSave(){
+  clearTimeout(aedListEdit.t);
+  save(); renderAed(); toast('AED তালিকা সেভ হয়েছে ✓');
+}
+
 function psEdit(sec, i, c, el){
   if(c === 'amount'){ const v = el.value.replace(/[^0-9০-৯.,+]/g, ''); if(v !== el.value) el.value = v; }
   const s = psSheet(cur.month, true), r = s[sec][i]; if(!r) return;
