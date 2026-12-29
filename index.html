@@ -286,6 +286,7 @@ table.xl th:nth-child(3),table.xl td:nth-child(3){width:7.5rem}
 table.xl tfoot td{background:#f1f5f3;font-weight:700;padding:.45rem .5rem;border-top:2px solid #a9beb4}
 table.xl-inc tfoot td:nth-child(3){color:#059669}table.xl-exp tfoot td:nth-child(3){color:#e11d48}
 @media print{.xl-wrap{overflow:visible}.xl-in{padding:.25rem .4rem}}
+table.xl-tz{table-layout:fixed;min-width:320px}table.xl-tz th:nth-child(3),table.xl-tz td:nth-child(3){width:auto}table.xl-tz .xl-in{padding:.45rem .35rem}
 /* প্রিন্টে প্রতিটি ঘর/সারি/কার্ডে স্পষ্ট বর্ডার */
 @media print{
   .xl-wrap{border:1.5px solid #1f2937 !important;border-radius:0 !important}
@@ -1714,7 +1715,7 @@ function tzData(){
 const tzTotal = () => tzData().rows.reduce((a, r) => a + mbNum(r.amount), 0);
 function tzRowHtml(i, r){
   const cell = (c, v, cls, ph, mode) => `<input value="${esc(v)}" data-tz="${c}" data-i="${i}" ${mode ? `inputmode="${mode}"` : ''} autocomplete="off" placeholder="${ph}" oninput="tzEdit(${i},'${c}',this)" onkeydown="tzKey(event,this)" class="xl-in ${cls}">`;
-  return `<tr><td class="xl-n">${bn(i + 1)}</td><td style="min-width:96px">${cell('date', r.date, '', 'Date')}</td><td>${cell('name', r.name, '', 'name')}</td><td style="min-width:92px">${cell('amount', r.amount, 'text-right', '0', 'decimal')}</td>
+  return `<tr><td class="xl-n">${bn(i + 1)}</td><td>${cell('date', r.date, '', 'Date')}</td><td>${cell('name', r.name, '', 'name')}</td><td>${cell('amount', r.amount, 'text-right', '0', 'decimal')}</td>
     <td class="xl-x no-print"><button type="button" tabindex="-1" onclick="tzDelRow(${i})" title="সারি মুছুন" class="text-rose-500"><i class="fa-solid fa-xmark text-xs"></i></button></td></tr>`;
 }
 function renderTanzina(){
@@ -1730,7 +1731,7 @@ function renderTanzina(){
       <div class="flex items-center justify-between font-bold text-sm" style="color:#b0206b"><span>Tanzina <b id="tz_h">${bdTk(total)}</b></span>
         <span class="no-print flex gap-1.5"><button type="button" onclick="tzTrim()" class="px-2.5 h-7 rounded-lg border border-rose-200 text-[11px] font-semibold bg-white text-rose-600"><i class="fa-solid fa-eraser"></i> ফাঁকা সারি মুছুন</button>
         <button type="button" onclick="tzAddRow()" class="px-2.5 h-7 rounded-lg border border-slate-200 text-[11px] font-semibold bg-white" style="color:#1f4a3a"><i class="fa-solid fa-plus"></i> সারি যোগ</button></span></div>
-      <div class="xl-wrap"><table class="xl xl-exp"><thead><tr><th>No</th><th>Date</th><th>name</th><th style="text-align:right">amount</th><th class="no-print"></th></tr></thead>
+      <div class="xl-wrap"><table class="xl xl-exp xl-tz"><colgroup><col style="width:2.2rem"><col style="width:5.9rem"><col><col style="width:5.3rem"><col style="width:1.8rem"></colgroup><thead><tr><th>No</th><th>Date</th><th>name</th><th style="text-align:right">amount</th><th class="no-print"></th></tr></thead>
         <tbody id="tz_tb">${rows.map((r, i) => tzRowHtml(i, r)).join('')}</tbody>
         <tfoot><tr><td></td><td></td><td>মোট</td><td id="tz_total" style="text-align:right">${taka(total)}</td><td class="no-print"></td></tr></tfoot></table></div></div>
     <div class="no-print flex justify-end pt-1">
