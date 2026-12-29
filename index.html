@@ -289,19 +289,19 @@ table.xl-inc tfoot td:nth-child(3){color:#059669}table.xl-exp tfoot td:nth-child
 table.xl-tz{table-layout:fixed;min-width:320px}table.xl-tz th:nth-child(3),table.xl-tz td:nth-child(3){width:auto}table.xl-tz .xl-in{padding:.45rem .35rem}
 /* ব্যক্তিগত শিট প্রিন্ট: এক পেজে ছোট করে ফিট নয়, A4-এ পেজপ্রতি প্রায় ৩০ লাইন, বড় পাঠযোগ্য ফন্ট */
 @media print{
-  html.fit-one:has(#tz_tb),html.fit-one:has(#ps_tb_inc),
-  html.fit-one:has(#tz_tb) body,html.fit-one:has(#ps_tb_inc) body{height:auto !important;max-height:none !important;overflow:visible !important}
-  body.printing-modal:has(#tz_tb) #modal>div,
+  html.fit-one:has(#tz_tb,#tk_tb),html.fit-one:has(#ps_tb_inc),
+  html.fit-one:has(#tz_tb,#tk_tb) body,html.fit-one:has(#ps_tb_inc) body{height:auto !important;max-height:none !important;overflow:visible !important}
+  body.printing-modal:has(#tz_tb,#tk_tb) #modal>div,
   body.printing-modal:has(#ps_tb_inc) #modal>div{zoom:1 !important}
-  body:has(#tz_tb) table.xl,body:has(#ps_tb_inc) table.xl{font-size:10pt !important}
-  body:has(#tz_tb) table.xl th,body:has(#ps_tb_inc) table.xl th{font-size:10pt !important;padding:1.2mm .4rem !important}
-  body:has(#tz_tb) .xl-in,body:has(#ps_tb_inc) .xl-in{font-size:10pt !important;line-height:1.2 !important;padding:.7mm .4rem !important}
-  body:has(#tz_tb) table.xl td.xl-n,body:has(#ps_tb_inc) table.xl td.xl-n{font-size:9.5pt !important}
-  body:has(#tz_tb) table.xl tfoot td,body:has(#ps_tb_inc) table.xl tfoot td{font-size:10.5pt !important;padding:1.2mm .4rem !important}
-  body:has(#tz_tb) table.xl tfoot,body:has(#ps_tb_inc) table.xl tfoot{display:table-row-group !important}
-  body:has(#tz_tb) table.xl tr,body:has(#ps_tb_inc) table.xl tr{break-inside:avoid}
-  body.printing-modal:has(#tz_tb) #modal,body.printing-modal:has(#tz_tb) #m-body,body.printing-modal:has(#ps_tb_inc) #modal,body.printing-modal:has(#ps_tb_inc) #m-body{height:auto !important;max-height:none !important;overflow:visible !important}
-  body:has(#tz_tb) table.xl thead,body:has(#ps_tb_inc) table.xl thead{display:table-header-group}
+  body:has(#tz_tb,#tk_tb) table.xl,body:has(#ps_tb_inc) table.xl{font-size:10pt !important}
+  body:has(#tz_tb,#tk_tb) table.xl th,body:has(#ps_tb_inc) table.xl th{font-size:10pt !important;padding:1.2mm .4rem !important}
+  body:has(#tz_tb,#tk_tb) .xl-in,body:has(#ps_tb_inc) .xl-in{font-size:10pt !important;line-height:1.2 !important;padding:.7mm .4rem !important}
+  body:has(#tz_tb,#tk_tb) table.xl td.xl-n,body:has(#ps_tb_inc) table.xl td.xl-n{font-size:9.5pt !important}
+  body:has(#tz_tb,#tk_tb) table.xl tfoot td,body:has(#ps_tb_inc) table.xl tfoot td{font-size:10.5pt !important;padding:1.2mm .4rem !important}
+  body:has(#tz_tb,#tk_tb) table.xl tfoot,body:has(#ps_tb_inc) table.xl tfoot{display:table-row-group !important}
+  body:has(#tz_tb,#tk_tb) table.xl tr,body:has(#ps_tb_inc) table.xl tr{break-inside:avoid}
+  body.printing-modal:has(#tz_tb,#tk_tb) #modal,body.printing-modal:has(#tz_tb,#tk_tb) #m-body,body.printing-modal:has(#ps_tb_inc) #modal,body.printing-modal:has(#ps_tb_inc) #m-body{height:auto !important;max-height:none !important;overflow:visible !important}
+  body:has(#tz_tb,#tk_tb) table.xl thead,body:has(#ps_tb_inc) table.xl thead{display:table-header-group}
 }
 /* প্রিন্টে প্রতিটি ঘর/সারি/কার্ডে স্পষ্ট বর্ডার */
 @media print{
@@ -1651,6 +1651,60 @@ function mbDelSheet(){
 /* ---------- Personal (আমার ব্যক্তিগত মাসভিত্তিক আয়-ব্যয়) ---------- */
 const psFind = ym => (DB.data.personal || []).find(s => s.ym === ym);
 const psList = () => (DB.data.personal || []).filter(s => s.inc.concat(s.exp).some(r => !mbEmpty(r)));
+
+/* Personal: নাম ফিল্টার — নামে ক্লিক করলেই শুধু তার সারি, অটো মোট */
+const PS_FIXED = [
+  {k:'shabana', t:'শাবানা', re:/শাবানা|shabana/i},
+  {k:'tanzina', t:'তানজিনা', re:/তানজিনা|tanzina/i},
+  {k:'home', t:'হোম', re:/হোম|home|সংসার/i},
+];
+function psMatch(name, tab){
+  const f = cur.psFilter || '';
+  if(!f) return true;
+  if(tab === 'tanzina' && f === 'tanzina') return true;
+  const n = String(name || '').trim();
+  if(!n) return false;
+  const fx = PS_FIXED.find(x => x.k === f);
+  if(fx) return fx.re.test(n);
+  return n.toLowerCase().includes(f.toLowerCase());
+}
+const psVisible = (rows, tab) => rows.map((r, i) => [r, i]).filter(([r]) => psMatch(r.name, tab));
+const psFilteredSum = (rows, tab) => psVisible(rows, tab).reduce((a, [r]) => a + mbNum(r.amount), 0);
+function psFilterLabel(){
+  const f = cur.psFilter || '';
+  const fx = PS_FIXED.find(x => x.k === f);
+  return fx ? fx.t : f;
+}
+function psSetFilter(k){ cur.psFilter = k || ''; renderPersonal(); }
+function psFilterChipsHtml(tab, rowsList){
+  const allRows = rowsList.flat();
+  const totalFor = key => {
+    const old = cur.psFilter; cur.psFilter = key;
+    const t = allRows.filter(r => psMatch(r.name, tab)).reduce((a, r) => a + mbNum(r.amount), 0);
+    cur.psFilter = old; return t;
+  };
+  const seen = new Map();
+  allRows.forEach(r => {
+    const n = String(r.name || '').trim();
+    if(n && !seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n);
+  });
+  const names = [...seen.values()].filter(n => !PS_FIXED.some(f => f.re.test(n)));
+  const chip = (key, label, total) => {
+    const on = (cur.psFilter || '') === key;
+    return `<button type="button" data-k="${esc(key)}" onclick="psSetFilter(this.dataset.k)" style="flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1.5px solid ${on ? '#1f4a3a' : '#d6dfda'};background:${on ? '#1f4a3a' : '#fff'};color:${on ? '#fff' : '#1f4a3a'};font-size:12.5px;font-weight:700;white-space:nowrap">${esc(label)}${key ? ` <span style="opacity:.75;font-weight:600">${taka(total)}</span>` : ''}</button>`;
+  };
+  let summary = '';
+  if(cur.psFilter){
+    if(tab === 'tanzina'){
+      summary = `<div class="no-print" style="font-size:12.5px;color:#5b6770;padding-bottom:4px">শুধু <b style="color:#b0206b">${esc(psFilterLabel())}</b> দেখানো হচ্ছে · মোট <b id="ps_f_exp" style="color:#b0206b">${taka(psFilteredSum(rowsList[0], tab))}</b></div>`;
+    } else {
+      summary = `<div class="no-print" style="font-size:12.5px;color:#5b6770;padding-bottom:4px">শুধু <b style="color:#b0206b">${esc(psFilterLabel())}</b> দেখানো হচ্ছে · আয় <b id="ps_f_inc" style="color:#065f46">${taka(psFilteredSum(rowsList[0], tab))}</b> · ব্যয় <b id="ps_f_exp" style="color:#881337">${taka(psFilteredSum(rowsList[1], tab))}</b></div>`;
+    }
+  }
+  return `<div class="no-print" style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch">
+      ${chip('', 'সবাই', 0)}${PS_FIXED.map(f => chip(f.k, f.t, totalFor(f.k))).join('')}${names.map(n => chip(n, n, totalFor(n))).join('')}
+    </div>${summary}`;
+}
 function psSheet(ym, create){
   let s = psFind(ym);
   if(!s && create){
@@ -1665,30 +1719,33 @@ function psShift(d){
 }
 function psTotals(){
   const s = psFind(cur.month); if(!s) return;
-  const ti = mbSum(s.inc), te = mbSum(s.exp), set = (id, t) => { const e = $(id); if(e) e.textContent = t; };
-  set('ps_ti', taka(ti)); set('ps_te', taka(te)); set('ps_hi', bdTk(ti)); set('ps_he', bdTk(te)); set('ps_inc', taka(ti)); set('ps_exp', taka(te)); set('ps_bal', taka(ti - te));
+  const ti = psFilteredSum(s.inc, 'hisab'), te = psFilteredSum(s.exp, 'hisab'), set = (id, t) => { const e = $(id); if(e) e.textContent = t; };
+  set('ps_ti', taka(ti)); set('ps_te', taka(te)); set('ps_hi', bdTk(ti)); set('ps_he', bdTk(te)); set('ps_inc', taka(ti)); set('ps_exp', taka(te)); set('ps_bal', taka(ti - te)); set('ps_f_inc', taka(ti)); set('ps_f_exp', taka(te));
 }
-function psRowHtml(sec, i, r){
+function psRowHtml(sec, i, r, no){
   const cell = (c, v, cls, ph, mode) => `<input value="${esc(v)}" data-sec="${sec}" data-i="${i}" data-c="${c}" ${mode ? `inputmode="${mode}"` : ''} autocomplete="off" placeholder="${ph}" oninput="psEdit('${sec}',${i},'${c}',this)" onkeydown="psKey(event,this)" class="xl-in ${cls}">`;
-  return `<tr><td class="xl-n">${bn(i + 1)}</td><td>${cell('name', r.name, '', 'বিবরণ')}</td><td>${cell('amount', r.amount, 'text-right', '0', 'decimal')}</td>
+  return `<tr><td class="xl-n">${bn(no ?? (i + 1))}</td><td>${cell('name', r.name, '', 'বিবরণ')}</td><td>${cell('amount', r.amount, 'text-right', '0', 'decimal')}</td>
     <td class="xl-x no-print"><button type="button" tabindex="-1" onclick="psDelRow('${sec}',${i})" title="সারি মুছুন" class="text-rose-500"><i class="fa-solid fa-xmark text-xs"></i></button></td></tr>`;
 }
 function psTable(sec, rows){
   const inc = sec === 'inc', t = inc ? 'আয়' : 'ব্যয়';
+  const vis = psVisible(rows, 'hisab'), tot = psFilteredSum(rows, 'hisab');
   return `<div class="space-y-1.5">
-    <div class="flex items-center justify-between ${KIND[sec].head} font-bold text-sm"><span>${t} <b id="ps_h${inc ? 'i' : 'e'}">${bdTk(mbSum(rows))}</b></span>
+    <div class="flex items-center justify-between ${KIND[sec].head} font-bold text-sm"><span>${t} <b id="ps_h${inc ? 'i' : 'e'}">${bdTk(tot)}</b></span>
       <span class="no-print flex gap-1.5"><button type="button" onclick="psTrim('${sec}')" class="px-2.5 h-7 rounded-lg border border-rose-200 text-[11px] font-semibold bg-white text-rose-600"><i class="fa-solid fa-eraser"></i> ফাঁকা সারি মুছুন</button>
       <button type="button" onclick="psAddRow('${sec}')" class="px-2.5 h-7 rounded-lg border border-slate-200 text-[11px] font-semibold bg-white" style="color:#1f4a3a"><i class="fa-solid fa-plus"></i> সারি যোগ</button></span></div>
     <div class="xl-wrap"><table class="xl xl-${sec}"><thead><tr><th>SL</th><th>বিবরণ</th><th style="text-align:right">টাকা</th><th class="no-print"></th></tr></thead>
-      <tbody id="ps_tb_${sec}">${rows.map((r, i) => psRowHtml(sec, i, r)).join('')}</tbody>
-      <tfoot><tr><td></td><td>মোট ${t}</td><td id="ps_t${inc ? 'i' : 'e'}" style="text-align:right">${taka(mbSum(rows))}</td><td class="no-print"></td></tr></tfoot></table></div></div>`;
+      <tbody id="ps_tb_${sec}">${vis.length ? vis.map(([r, i], n) => psRowHtml(sec, i, r, n + 1)).join('') : (cur.psFilter ? `<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:10px">এই নামে কোনো ${t} নেই</td></tr>` : '')}</tbody>
+      <tfoot><tr><td></td><td>মোট ${t}</td><td id="ps_t${inc ? 'i' : 'e'}" style="text-align:right">${taka(tot)}</td><td class="no-print"></td></tr></tfoot></table></div></div>`;
 }
 function renderPersonal(){
   if(cur.psTab === 'tanzina') return renderTanzina();
+  if(cur.psTab === 'takar') return renderTakar();
+  if(cur.psTab === 'aed') return renderAed();
   if(!cur.month) cur.month = TODAY.slice(0, 7);
   const ym = cur.month, real = psFind(ym);
   const sh = real || {inc:mbBlankRows(MB_ROWS.inc), exp:mbBlankRows(MB_ROWS.exp)};
-  const ti = mbSum(sh.inc), te = mbSum(sh.exp);
+  const ti = psFilteredSum(sh.inc, 'hisab'), te = psFilteredSum(sh.exp, 'hisab');
   const chips = psList().map(s => s.ym).sort().reverse();
   const nav = (d, ic) => `<button onclick="psShift(${d})" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100"><i class="fa-solid ${ic}"></i></button>`;
   $('m-body').innerHTML = `
@@ -1696,6 +1753,7 @@ function renderPersonal(){
     <div class="no-print flex items-center flex-wrap gap-x-4 gap-y-2"><h4 class="text-base font-bold" style="color:#b0206b"><i class="fa-solid fa-lock"></i> ব্যক্তিগত — ${monthName(ym)}</h4>
       <span class="text-[11px] text-slate-500">শুধু আমার ব্যক্তিগত হিসাব</span></div>
     ${psTabsHtml()}
+    ${psFilterChipsHtml('hisab', [sh.inc, sh.exp])}
     <div class="no-print flex items-center gap-2">${nav(-1, 'fa-chevron-left')}
       <input type="month" value="${ym}" onchange="if(this.value){cur.month=this.value;renderPersonal()}" class="${inputCls} flex-1">${nav(1, 'fa-chevron-right')}</div>
     ${chips.length ? `<div class="no-print flex flex-wrap gap-1.5">${chips.map(m =>
@@ -1706,22 +1764,20 @@ function renderPersonal(){
       <div style="background:#f0f9ff;border:2px solid #0284c7;border-radius:10px;padding:5px 8px;text-align:center;font-size:13px;font-weight:800;color:#0c4a6e">ক্যাশ: <span id="ps_bal">${taka(ti - te)}</span></div>
     </div>
     <p class="no-print text-[11px] text-slate-400">এক্সেলের মতো ঘরে ঘরে লিখুন — Enter বা ↓ চাপলে নিচের ঘরে যাবে, ব্যয়ের শেষ সারিতে লিখলে নতুন সারি আসবে। টাকা বাংলা বা ইংরেজি অংকে লেখা যাবে, আর 500+300 লিখলে যোগফল ধরবে। লিখতে লিখতেই মোট নিজে হিসাব হয়। শেষে নিচের "সেভ করুন" চাপলে শিট সেভ হয়ে যাবে।</p>
-    ${psAedHtml()}
     ${psTable('inc', sh.inc)}
     ${psTable('exp', sh.exp)}
     <div class="no-print flex justify-between pt-1">
       ${real ? '<button onclick="psDelSheet()" class="px-3 h-10 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-50"><i class="fa-solid fa-eraser"></i> শিট মুছুন</button>' : '<span></span>'}
       <button onclick="psSave()" class="px-6 h-10 rounded-xl text-white text-sm font-semibold shadow hover:opacity-90" style="background:#1f4a3a"><i class="fa-solid fa-floppy-disk"></i> সেভ করুন</button></div>`;
-  psAedCalc();
 }
 
 
 /* Personal: Tanzina শিট */
 const TZ_SEED = [{"date": "23.07.2026", "name": "Marriege  Certificate", "amount": 2500}, {"date": "02.08.2026", "name": "biriyani (karagar)", "amount": 1100}, {"date": "07.08.2026", "name": "Tanzina bari jawa", "amount": 2300}, {"date": "27.08.26", "name": "chinifan", "amount": 12200}, {"date": "14.08.2026", "name": "burka (confirm)", "amount": 500}, {"date": "06.03.2026", "name": "Fahmida Mobile", "amount": 15000}, {"date": "21.06.2026", "name": "Tanzina", "amount": 3000}, {"date": "16.8.26", "name": "pizza", "amount": 400}, {"date": "16.8.26", "name": "burka ", "amount": 5500}, {"date": "18.8.26", "name": "delivery", "amount": 410}, {"date": "20.8.26", "name": " murgi", "amount": 800}, {"date": "22.8.26", "name": "bazar", "amount": 1200}, {"date": "25.8.26", "name": "bazar", "amount": 750}, {"date": "25.8.26", "name": "khat belain", "amount": 250}, {"date": "30.8.26", "name": "palong", "amount": 5500}, {"date": "2.9.26", "name": "delivery", "amount": 1100}, {"date": "03.9.26", "name": "bari jawa", "amount": 1000}, {"date": "05.09.26", "name": "barite doctor", "amount": 3000}, {"date": "7.09.26", "name": "vat 2ta", "amount": 350}, {"date": "8.09.26", "name": "vat 1ta", "amount": 300}, {"date": "25", "name": "bari jawa", "amount": 10000}, {"date": "19.09.26", "name": "Fahmidar biye", "amount": 20000}, {"date": "20.9.26", "name": "Ishfake (gift)", "amount": 2000}, {"date": "20.9.26", "name": "Biyer Shopping", "amount": 10000}, {"date": "23.9.26", "name": "fruits", "amount": 1500}, {"date": "24.9.26", "name": "vat from pansi", "amount": 430}, {"date": "25.9.26", "name": "bari jawa", "amount": 1000}, {"date": "26.9.26", "name": "abba.sara ,ishfak", "amount": 3000}, {"date": "27.9.26", "name": "boro moni shari", "amount": 2530}, {"date": "28.9.26", "name": "dadi shari", "amount": 930}, {"date": "30.9.26", "name": "basin", "amount": 5000}, {"date": "30.9.26", "name": "churi", "amount": 1100}, {"date": "30.9.26", "name": "Earbuds", "amount": 700}, {"date": "30.09.26", "name": "bari jawa", "amount": 1000}, {"date": "23.9.26", "name": "vat", "amount": 340}, {"date": "08.09.26", "name": "khat belain", "amount": 260}, {"date": "03.10.26", "name": "pani,tissue ,doi", "amount": 2000}, {"date": "04.10.26", "name": "Car (office e jawa)", "amount": 2200}, {"date": "05.10.2026", "name": "fish.chicken ", "amount": 1430}, {"date": "12.10.2026", "name": "cake,choclate", "amount": 1100}, {"date": "24.10.26", "name": "Sara birtday cake", "amount": 1000}, {"date": "02.11.2026", "name": "mach,murgi", "amount": 2100}, {"date": "02.11.2026", "name": "goru", "amount": 1000}, {"date": "10..11.2026", "name": "Ishfak Jacket", "amount": 2000}, {"date": "02.12.2026", "name": "mach,murgi,goru", "amount": 2500}];
 function psTabsHtml(){
-  const tab = cur.psTab === 'tanzina' ? 'tanzina' : 'hisab';
+  const tab = ['tanzina','takar','aed'].includes(cur.psTab) ? cur.psTab : 'hisab';
   const btn = (k, t) => `<button onclick="cur.psTab='${k}';renderPersonal()" class="px-4 h-9 rounded-xl text-sm font-bold border ${tab === k ? 'text-white' : ''}" style="${tab === k ? 'background:#1f4a3a;border-color:#1f4a3a' : 'border-color:#d6dfda;background:#fff;color:#1f4a3a'}">${t}</button>`;
-  return `<div class="no-print flex gap-2">${btn('hisab','হিসাব')}${btn('tanzina','Tanzina')}</div>`;
+  return `<div class="no-print flex gap-2 flex-wrap">${btn('hisab','হিসাব')}${btn('tanzina','Tanzina')}${btn('takar','টাকার হিসাব')}${btn('aed','AED হিসাব')}</div>`;
 }
 function tzData(){
   if(!DB.data.personalTanzina || !Array.isArray(DB.data.personalTanzina.rows))
@@ -1746,10 +1802,10 @@ function tzData(){
   }
   return d;
 }
-const tzTotal = () => tzData().rows.reduce((a, r) => a + mbNum(r.amount), 0);
-function tzRowHtml(i, r){
+const tzTotal = () => psFilteredSum(tzData().rows, 'tanzina');
+function tzRowHtml(i, r, no){
   const cell = (c, v, cls, ph, mode) => `<input value="${esc(v)}" data-tz="${c}" data-i="${i}" ${mode ? `inputmode="${mode}"` : ''} autocomplete="off" placeholder="${ph}" oninput="tzEdit(${i},'${c}',this)" onkeydown="tzKey(event,this)" class="xl-in ${cls}">`;
-  return `<tr><td class="xl-n">${bn(i + 1)}</td><td>${cell('date', r.date, '', 'Date')}</td><td>${cell('name', r.name, '', 'name')}</td><td>${cell('amount', r.amount, 'text-right', '0', 'decimal')}</td>
+  return `<tr><td class="xl-n">${bn(no ?? (i + 1))}</td><td>${cell('date', r.date, '', 'Date')}</td><td>${cell('name', r.name, '', 'name')}</td><td>${cell('amount', r.amount, 'text-right', '0', 'decimal')}</td>
     <td class="xl-x no-print"><button type="button" tabindex="-1" onclick="tzDelRow(${i})" title="সারি মুছুন" class="text-rose-500"><i class="fa-solid fa-xmark text-xs"></i></button></td></tr>`;
 }
 function renderTanzina(){
@@ -1759,19 +1815,20 @@ function renderTanzina(){
     <div class="no-print flex items-center flex-wrap gap-x-4 gap-y-2"><h4 class="text-base font-bold" style="color:#b0206b"><i class="fa-solid fa-lock"></i> ব্যক্তিগত — Tanzina</h4>
       <span class="text-[11px] text-slate-500">শুধু আমার ব্যক্তিগত হিসাব</span></div>
     ${psTabsHtml()}
+    ${psFilterChipsHtml('tanzina', [rows])}
     <div class="space-y-1.5">
       <div class="flex items-center justify-end font-bold text-sm" style="color:#b0206b">
         <span class="no-print flex gap-1.5"><button type="button" onclick="tzTrim()" class="px-2.5 h-7 rounded-lg border border-rose-200 text-[11px] font-semibold bg-white text-rose-600"><i class="fa-solid fa-eraser"></i> ফাঁকা সারি মুছুন</button>
         <button type="button" onclick="tzAddRow()" class="px-2.5 h-7 rounded-lg border border-slate-200 text-[11px] font-semibold bg-white" style="color:#1f4a3a"><i class="fa-solid fa-plus"></i> সারি যোগ</button></span></div>
       <div class="xl-wrap"><table class="xl xl-exp xl-tz"><colgroup><col style="width:2.2rem"><col style="width:7.4rem"><col><col style="width:6rem"><col style="width:1.8rem"></colgroup><thead><tr><th>No</th><th>Date</th><th>name</th><th style="text-align:right">amount</th><th class="no-print"></th></tr></thead>
-        <tbody id="tz_tb">${rows.map((r, i) => tzRowHtml(i, r)).join('')}</tbody>
+        <tbody id="tz_tb">${psVisible(rows, 'tanzina').length ? psVisible(rows, 'tanzina').map(([r, i], n) => tzRowHtml(i, r, n + 1)).join('') : `<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:10px">এই নামে কোনো হিসাব নেই</td></tr>`}</tbody>
         <tfoot><tr><td></td><td></td><td>মোট</td><td id="tz_total" style="text-align:right">${taka(total)}</td><td class="no-print"></td></tr></tfoot></table></div></div>
     <div class="no-print flex justify-end pt-1">
       <button onclick="tzSave()" class="px-6 h-10 rounded-xl text-white text-sm font-semibold shadow hover:opacity-90" style="background:#1f4a3a"><i class="fa-solid fa-floppy-disk"></i> সেভ করুন</button></div>`;
 }
 function tzTotals(){
   const t = tzTotal(), set = id => { const e = $(id); if(e) e.textContent = id === 'tz_h' ? bdTk(t) : taka(t); };
-  ['tz_total'].forEach(set);
+  ['tz_total', 'ps_f_exp'].forEach(set);
 }
 function tzEdit(i, c, el){
   if(c === 'amount'){ const v = el.value.replace(/[^0-9০-৯.,+]/g, ''); if(v !== el.value) el.value = v; }
@@ -1783,7 +1840,7 @@ function tzEdit(i, c, el){
 function tzAppend(){
   const rows = tzData().rows; rows.push({date:'', name:'', amount:''});
   const i = rows.length - 1, tb = $('tz_tb');
-  if(tb) tb.insertAdjacentHTML('beforeend', tzRowHtml(i, rows[i]));
+  if(tb) tb.insertAdjacentHTML('beforeend', tzRowHtml(i, rows[i], tb.querySelectorAll('tr').length + 1));
   save();
 }
 function tzAddRow(){
@@ -1819,7 +1876,135 @@ function tzSave(){
   save(); renderTanzina(); toast('Tanzina শিট সেভ হয়েছে ✓');
 }
 
+
+/* Personal: টাকার হিসাব শিট (Takar_hisab_All_Detiels.xlsx মূল ২০২ সারি) */
+const TK_SEED = [["29.05.2021","আবাবিল","খরচ,সুন্নির ঔষধ",1000,0],["30.06.2021","আবাবিল","ঘরের মাছ মাংস",1500,0],["08.06.2021","আবাবিল","আং মালিক ১০,মাজই১০,শাবানা,সুন্নি,আফা,খরচ",29000,1000],["08.06.2021","কামরুল","তামান্নার মোবাইল",10000,0],["11.06.2021","কামরুল","মাজই",2000,0],["14.06.2021","কামরুল","ঘরের খরচ",1000,0],["24.06.2021","কামরুল","আরিশা তাহুরা মারওয়া ইভার কাপড়",1500,0],["02.07.2021","আবাবিল","তাহুরা মারওয়ার ঔষধ",1000,0],["06.07.2021","কামরুল","ইদ১০-মাজই-১৫",25000,0],["12.07.2021","আবাবিল","কিস্তি-১৬,হুছন মামু১০,খরছ-৪",30000,0],["12.07.2021","কামরুল","সুন্নির হাত জ্বলা ঔষধ৫০০,কাওসার টাকা তুলার মজুরি৫০০",1000,0],["27.07.2021","আবাবিল","তাহুরা মারওয়ার ঔষধ",1000,0],["01.08.2021","আবাবিল","মাজই",500,0],["08.08.2021","কামরুল","কিস্তি-১৭,মাজই-৭,সুহেদ ১ - আফার নামে",25000,0],["08.08.2021","কামরুল","শাবানার ঔষদ",2000,2000],["23.07.2021","কামরুল","হামিদা আফার বিকাশে - হানিফা আফার বিয়ার",5000,0],["09.08.2021","কামরুল","শাবানার ঔষদ হাত খরচ",2000,2000],["09.08.2021","কামরুল","কিস্তি ১৭,মাজই ৮",25000,0],["10.08.2021","আবাবিল","মাজই ১২,ঋন ৫,কারেন্ট বিল২,খরচ৬",25000,0],["06.09.2021","আবাবিল","তালই মরার ভাত ২,কাপড় আর যাওয়ায় ভাড়া১,শিন্নি ৫০০,কিস্তি১৬,মাজই বেমার ১,কারেন্ট বিল ৩",25000,0],["10.09.2021","কামরুল","সাদিক৫০,শাহিন২,খরচ৪,সুন্নি১,মাজই৪,মাজইর বাড়ির মচা৫,দুলাভাই আটগ্রাম ১,",67000,0],["10.09.2021","কামরুল","শাবানা হাত খরচ                                                                                 ১৮৫০০ টাকা ফাও খরচ",3000,3000],["09.10.2021","আবাবিল","কিস্তি ১৬,মাজই১ তাহুরার ঔষধ,আফা৫০০ মিজানের মশারি বালিশ, সুহেদ১৪৩৬ খরচ, তামান্না২০০০ মিজানের আকিকার ভাড়া মচা",21000,0],["10.10.2021","কামরুল","ছাবিল-আফার বাড়িত শিন্নিতে যাওয়ার ভাড়া -Bkas",500,0],["11.10.2021","কামরুল","হসপিটালে ভাত দেোয়া১, তামান্নার ভাড়া১৫০০, মইর শিন্নি২,গ্যাস১২০০,খরচ৩৩০০",9000,0],["13.10.2021","কামরুল","ছালিক কলাকুটা",1000,0],["22.10.2021","কামরুল","sadiker bou dekhat jawa sunni shabanar mocha+shari",4000,0],["06.10.2021","আবাবিল","kisti16000,rrin 3000,khoroch4000",23000,0],["10.11.2021","কামরুল","sunni afa sabana sylhet jawa bkash",1000,0],["14.11.2021","আবাবিল","husna morar nasta,sunni shababa afa sylhet jawa",1500,0],["10.11.2021","কামরুল","shabana2000,marjana500,sunni2000,baba500",5000,5000],["17.11.2021","আবাবিল","ghorer khorch",1000,0],["06.12.2021","আবাবিল","kisti16,huson10,carent bill2.suhed2,khorch1,afa500",30500,0],["25.11.2021","কামরুল","Afar angul katar oushd",500,0],["08.12.2021","কামরুল","Atgram dhanua lav.21.anam10.suhed1300,majoi1,afa1,sabana1",36000,1000],["09.12.2021","আবাবিল","Dulavai 2 jon lungi 2 ta gift",1000,0],["10.12.2021","কামরুল","shabana2000",2000,2000],["16.12.2021","আবাবিল","tamanna agon maia",1000,0],["17.12.2021","কামরুল","tahura marwar jonno mach and suheder dokan",2000,0],["19.12.2021","আবাবিল","ghorer chaul",2300,0],["24.12.2021","কামরুল","majoi gift",1000,0],["03.01.2022","কামরুল","tanvir tawhid tahura marwa school a vorti",2000,0],["07.01.2022","কামরুল","majoi rin",30000,0],["09.01.2022","আবাবিল","majoi rin 20,kisti16 suhed 2,mair oushod,1,khoroch1",40000,0],["26.12.2021","কামরুল","shabanar jacket",1000,1000],["10.01.2022","কামরুল","shabanar mobile balance",500,500],["22.01.2022","কামরুল","mizaner khotom pora500-shabana waz a jawa500",1000,500],["23.01.2022","আবাবিল","mizan hospitale vat dewar jonno tamanna",1000,0],["24.01.2022","কামরুল","tahura marwa waz a jawa",500,0],["25.01.2022","আবাবিল","mizan sonashar hospital vorti bari theke vat dewa",1500,0],["04.02.2022","কামরুল","hajera asar por khawar jonno",500,0],["08.02.2022","আবাবিল","kisti16.khoroch.4.sadikor bonir bia2,fahmae bia2, kutum1,rrin1",29000,0],["08.02.2022","কামরুল","rubel 1000 dirham,tar mamu rrin18000 taka,ami tar kache pabo 250dh",24000,0],["08.02.2022","কামরুল","afa 5,sunni500,shabana500,shabanar vair chele1,khoroch1",8000,1500],["12.02.2022","কামরুল","shabana3, tamannar vara mocha1",4000,3000],["05.03.2022","আবাবিল","rod cement 15500,it8300,vara1200,toli vara350,bali900,majoir barir mal ana vara500.sunni1700",29000,0],["08.03.2022","কামরুল","suhed6,parbes1,mair ouh2,afa5,khoroch5,sultan1500,bedsheet,500bichi300,da100o",30000,0],["17.03.2022","আবাবিল","cement 3ta r vara",2000,0],["02.04.2022","কামরুল","iftar samogri bitoron +gas",6000,0],["06.04.2022","আবাবিল","ticket for kamrul",4000,0],["11.04.2022","আবাবিল","shabanar birthday cake",500,500],["20.02.2023","কামরুল","Madihar jonmer hospital bill",30000,0],["20.01.2023","কামরুল","Madihar jonmer jonno amar account e joma",40000,0],["09.01.2023","কামরুল","riin",30000,0],["06.01.2023","কামরুল","shabana",5000,5000],["11.12.2022","কামরুল","shabana",5000,5000],["07.11.2022","কামরুল","rin",30000,0],["07.11.2022","কামরুল","shabana",5000,5000],["11.10.2022","কামরুল","rin",30000,0],["11.10.2022","কামরুল","shabana",4000,4000],["18.09.2022","কামরুল","majoi",1000,0],["23.09.2022","কামরুল","shabana",1000,1000],["16.11.2022","কামরুল","rin",30000,0],["18.11.2022","কামরুল","shabana",3000,3000],["23.12.2022","কামরুল","shabana",2000,2000],["13.01.2023","কামরুল","tamanna",500,0],["12.02.2023","কামরুল","shabana",2000,2000],["03.03.2023","কামরুল","Madiha",10000,0],["03.03.2023","কামরুল","Madihar khalara ashar jonno khorch",10000,0],["03.03.2023","কামরুল","marjanar sasuri shari",1000,0],["09.03.2023","কামরুল","huma 2500,shabana 1500",4000,4000],["21.03.2022","আবাবিল","ঘরের খরচ",3000,0],["23.03.2023","আবাবিল","পরিষদের ইফতার সামগ্রী বিতরণ",3000,0],["01.04.2023","আবাবিল","কিস্তি ২৫,সুন্নির ইফতারি ভাড়া ১৫",40000,0],["06.04.2023","কামরুল","মারজানার ইফতারি",4000,0],["06.04.2023","আবাবিল","সুন্নি মাজই বাড়িত যাওয়ার ভাড়া মচা",500,0],["05.04.2023","কামরুল","মাদিহার ঔষধ, ৫০০,শাবানা বাড়িত যাওয়ায় ৫০০",1000,500],["10.04.2023","কামরুল","মাজই ১০,সুহেদ ১০,সুন্নির ইফতার",30000,0],["14.04.2023","আবাবিল","সুহেদ১১৫০০,এনাম২২৫০০,জামাল১০,তারাবি ফিতরা১,খাদামা৫০০,মামা১,ছাবিল১,লংগি১৫০০,ছোট ভাই১",44000,0],["16.04.2023","আবাবিল","tanvir eid er kapor",1000,0],["16.04.2023","আবাবিল","tamanna iftari",1000,0],["16.04.2023","কামরুল","tamanna iftari",1000,0],["18.04.2023","আবাবিল","tanvir eid er kapor",1000,0],["16.04.2023","আবাবিল","abul rin",15000,0],["26.04.2023","আবাবিল","kamrul 200 dirham with charge 221aed",7000,0],["04.05.2023","কামরুল","manna mamrakhani SSC exam er gift",1000,0],["07.05.2023","কামরুল","Shabana kaliganj kistir taka ante jawa",1000,1000],["08.05.2023","আবাবিল","dhanua 50000 bank er 20 theke 8",42000,0],["08.05.2023","কামরুল","khorch10,ruhul,17,nasimar bia2.majoi5.aro10. bank er joma 20 thek 12",30000,0],["20.05.2023","কামরুল","shabanar mobile mb khoroch",1000,1000],["28.05.2023","কামরুল","ghorer khoroch",2000,0],["28.05.2023","আবাবিল","sunnir acha",5000,0],["07.06.2023","আবাবিল","kisti15,lav-acha-10,bill.1800,rrin2,suhed3.",36000,0],["07.06.2023","কামরুল","Rubinar bia5,vara mocha2,horutar kapor2",9000,0],["08.06.2023","কামরুল","madiha r sadiar jonmo soronika",2000,0],["08.06.2023","কামরুল","shabana rubinar  biar jawar shopig",2000,2000],["12.06.2023","কামরুল","baccha sobar kapor selai",2000,0],["19.06.2023","কামরুল","kurbanir jonno suhed er kache",10000,0],["19.06.2023","কামরুল","shabanar acha",3000,3000],["26.06.2023","আবাবিল","baccha sobar juta 2500 khorch 3500",6000,0],["28.06.2023","কামরুল","kurbani 2 nam.20k.majoi10k",30000,0],["01.07.2023","আবাবিল","pukoir chaf kora doru kata 3, macher fona3.",6000,0],["01.07.2023","কামরুল","gas",1000,0],["04.07.2023","কামরুল","Sabanar boro vair biar koinar full dress",20000,20000],["08.07.2023","আবাবিল","kisti15,afa4,khoroch10,gift1",31000,0],["11.07.2023","কামরুল","madihar bouncer",1000,0],["02.08.2023","কামরুল","Uttor kul er kutum asha",1000,0],["04.08.2023","আবাবিল","uttor kul koina dekhat jawa",7000,0],["05.08.2023","কামরুল","majoir barit jawa",1000,0],["14.08.2023","কামরুল","afar rin",30000,0],["15.08.2023","কামরুল","shabanar",3000,3000],["15.08.2023","কামরুল","ghorer khorch500+curent bill2500",3000,0],["15.08.2023","আবাবিল","jamurail jawa 500+sunni jawar vara mocha1000",1500,0],["28.08.2023","কামরুল","afa rin nichen khorochoer osubidhar jonno",2000,0],["28.08.2023","কামরুল","marwa birthday500,madihar potty and putul1100,tamannar oushod400",2000,0],["07.09.2023","কামরুল","ghorer khorch",8000,0],["08.09.2023","কামরুল","aababil 1000AED for deshe jawa",30000,0],["09.09.2023","আবাবিল","afar account a joma biyer khorch",61500,0],["13.09.2023","কামরুল","Arisha 1 Mijzanur 1",2000,0],["13.09.2023","কামরুল","madihar baby stroller 6400,shabana 3600",10000,3600],["15.09.2023","কামরুল","shabana barit jawar vara mocha",1000,1000],["26.09.2023","কামরুল","shabana MB",500,500],["26.09.2023","কামরুল","Ababil 1220 AED",36600,0],["09.10.2023","কামরুল","Shabana (abba mara jawa)",3000,3000],["13.10.2023","কামরুল","bola",20000,0],["03.11.2023","কামরুল","Kanta",4000,0],["06.11.2023","কামরুল","Shabana",3000,3000],["07.11.2023","কামরুল","Ababil    WiFi Connection",5000,0],["23.11.2023","কামরুল","sobar chiruni",500,0],["08.12.2023","কামরুল","রিন-৫,আবাবিল২,আমিনা,১,মাদিহা১৫০০,নমিক১,১৯৫০০",30000,0],["08.12.2023","কামরুল","Shabana4.mai1",5000,5000],["04.01.2024","আবাবিল","আমিনা গাড়ি ভাড়া ৫০০ এমবি৫০০ মচা ১০০০,ঘরের খরচ১০০০",3000,0],["08.01.2024","কামরুল","ধানুয়া11500.জুসনা 2.এনাম4.নাসির5.খরচ7500.বিয়া1.Shabana2",33000,2000],["25.01.2024","আবাবিল","ghorer khorch",2000,0],["08.02.2024","কামরুল","janna10shnni10khroch10.anam7tax2,carentbil1",40000,0],["08.02.2024","কামরুল","shabana",5000,5000],["11.02.2024","আবাবিল","abul40,matikata7,kamla2,seenab10.",74000,0],["21.02.2024","আবাবিল","shobe borater gorur mangso joglur sathe shorik hoye 2500,khrch500",3000,0],["10.03.2024","কামরুল","ghorer kaj",30000,0],["10.03.2024","আবাবিল","afa50.khorch10,ghorer kaj8",58000,0],["10.03.2024","কামরুল","waz1.mai.500.madiha1,shabana7",9000,7000],["29.03.2024","আবাবিল","Deb Uttar3.Jamurail6.majoi2.afa2.tamanna2.sunni2,shabana2.amina2.fotiker kaj",40000,2000],["04.04.2024","কামরুল","Salehpur Afa2gesuar afa3,manna1.shabana1,fotikerkaj30",38000,1000],["20.04.2024","আবাবিল","majoi20,iftari10,amina2,taileees6,abuler boner biay5,suhed bia5,fan2100,baki ghorer kaj",70000,0],["25.04.2024","আবাবিল","fotiker ronger kaj",5000,0],["02.05.2024","আবাবিল","ghorer ronger kaj",5000,0],["06.05.2024","কামরুল","khoroch.10.foyjul vai10",20000,0],["06.05.2024","কামরুল","salehpur jawa3,sabana2",5000,2000],["10.05.2024","আবাবিল","gacher chara5,ehia20,anam3,seenab12amina dc2,ghorer kaj",55000,0],["06.05.2024","Tamanna","Sunnir iftar6rong mestori4  Loan Rturn",10000,0],["12.05.2024","কামরুল","Sahid Gesua SSC Result 4.28 gift  (shabanar bkash)",1000,0],["11.06.2024","কামরুল","shabana2marufvaikurbani4,kanta1.khoroc,10,kurbani20",37000,2000],["13.06.2024","আবাবিল","bola20,mhmanasa20,akhta20,",61000,0],["20.06.2024","কামরুল","Lala bazar er afa mara jawar shinni bikaler khabar",3000,0],["20.06.2024","আবাবিল","ghorer khoroch",1000,0],["24.06.2024","কামরুল","Afa medical sunnir kache theke asha",500,0],["15.06.2024","আবাবিল","fotike karenter kaj",6000,0],["26.06.2024","আবাবিল","jamaruail mehman ashar kapor dewa",5000,0],["30.06.2024","কামরুল","ghore rust briyani party",1000,0],["08.07.2024","কামরুল","khorch10,rin10maliker meye biye2,suheder boner biye2,amina dr2,afar horuta2,sunnir vara1",30000,0],["08.07.2024","কামরুল","majoi",1000,0],["09.07.2024","কামরুল","afa",1000,0],["08.07.2024","কামরুল","shabana3.madiha1",4000,3000],["13.07.2024","আবাবিল","aminar medical 41,doctor2,sayra1.rin",45000,0],["14.07.2024","কামরুল","Madihar milk,owts,serelac",2800,0],["03.08.2024","কামরুল","chachir shinni",1670,0],["06.08.2024","কামরুল","shabana3,moi2,bari30",35000,2000],["09.08.2024","কামরুল","mai2.vara mocha800",2800,0],["18.08.2024","কামরুল","madiha trimer500,adiba moshari,fidar500",1000,0],["16.08.2024","আবাবিল","Sahin30,afa2,majoi1,tamnna3.adiba2.khrhc10",46000,0],["16.09.2024","আবাবিল","afa bemar",2000,0],["11.09.2024","কামরুল","khorch10,adibaoushod13.Afa5",30000,0],["23.09.2024","আবাবিল","Yahia40,kapor3,kutumkhor2500",52000,0],["11.09.2024","কামরুল","madihar wordrobe",12000,0],["19.09.2024","কামরুল","madiha300,madihar nana barir khorch1000",1300,0],["06.10.2024","কামরুল","khorcho10,daraz1,afa20",31000,0],["06.10.2024","কামরুল","Amina Cake1200,shabana2800",5000,0],["09.10.2024","আবাবিল","afa45,khuchra8",53000,0],["05.11.2024","Ababil","ঘরের ছোট মাছ এহিয়া,সুহেদ ,ওজিতের কাছে থেকে কিনে",1000,0],["06.11.2024","Kamrul","ghorer kaj6.marjanar chele anti 7,khorch.10",30000,0],["06.11.2024","Kamrul","Madihar shiter kapor 1shabana4",5000,5000],["15.11.2024","ababil","ghorer tisle soho jabotio kaj,afar kache theke rin 50",60000,0],["20.11.2024","kamrul","shabana oushod",1000,1000],["22.11.2024","kamrul","madihar tifin gesuar afa",1000,0],["26.11.2024","Ababil.","sobar shiter kapor",5000,0],["08.12.2024","Kamrul","Shaba madihar oushod",2000,2000],["10.12.2024","kamrul","ghor",30000,0],["10.12.2024","kamrul","madihar oushod,shiter kapor,marjanar chele dekhte jawa shabana",6000,6000],["17.12.2024","Ababil","afa rin54000,afa shiter kapor800",54800,0],["10.01.2025","kamrul","madiha juice fol cake",3310,0],["05.01.2025","ababil","khoroch9-afarin6",15000,0],["19.01.2025","kamrul","nowabazar waz madiha",1700,0]];
+const TK_NAMES = [
+  {k:'shabana', t:'শাবানা', re:/শাবানা|shabana|sabana|shaba/i},
+  {k:'madiha', t:'মাদিহা', re:/মাদিহা|madiha/i},
+  {k:'tanzina', t:'তানজিনা', re:/তানজিনা|tanzina/i},
+  {k:'home', t:'হোম', re:/হোম|home|সংসার|ঘর|ghor/i},
+  {k:'ababil', t:'আবাবিল', re:/আবাবিল|ababil/i, sender:1},
+  {k:'kamrul', t:'কামরুল', re:/কামরুল|kamrul/i, sender:1},
+  {k:'afa', t:'আফা', re:/আফা|afa/i},
+  {k:'tamanna', t:'তামান্না', re:/তামান্না|tamanna|tamnna/i},
+  {k:'adiba', t:'আদিবা', re:/আদিবা|adiba/i},
+  {k:'amina', t:'আমিনা', re:/আমিনা|amina/i},
+  {k:'sunni', t:'সুন্নি', re:/সুন্নি|sunni/i},
+  {k:'arisha', t:'আরিশা', re:/আরিশা|arisha/i},
+  {k:'marwa', t:'মারওয়া', re:/মারওয়া|marwa/i},
+  {k:'tahura', t:'তাহুরা', re:/তাহুরা|tahura/i},
+  {k:'majoi', t:'মাজই', re:/মাজই|majoi/i},
+  {k:'khoroch', t:'খরচ', re:/খরচ|খরছ|khorch|khoroch/i},
+];
+function tkData(){
+  if(!DB.data.personalTakar || !Array.isArray(DB.data.personalTakar.rows))
+    DB.data.personalTakar = {rows: TK_SEED.map(r => ({date:r[0], sender:r[1], name:r[2], amount:r[3], shabana:r[4] || ''}))};
+  return DB.data.personalTakar;
+}
+const tkName = () => TK_NAMES.find(x => x.k === (cur.tkFilter || ''));
+function tkMatch(r){
+  const f = tkName(); if(!f) return true;
+  return f.sender ? f.re.test(String(r.sender || '')) : f.re.test(String(r.name || ''));
+}
+const tkVisible = () => tkData().rows.map((r, i) => [r, i]).filter(([r]) => tkMatch(r));
+function tkRowTotal(r){
+  if((cur.tkFilter || '') === 'shabana' && mbNum(r.shabana) > 0) return mbNum(r.shabana);
+  if((cur.tkFilter || '') === 'shabana') return 0;
+  return mbNum(r.amount);
+}
+const tkTotal = () => tkVisible().reduce((a, [r]) => a + tkRowTotal(r), 0);
+function tkSetFilter(k){ cur.tkFilter = k || ''; renderTakar(); }
+function tkChipsHtml(){
+  const chip = (key, label) => {
+    const on = (cur.tkFilter || '') === key;
+    let tot = '';
+    if(key){
+      const old = cur.tkFilter; cur.tkFilter = key;
+      tot = ' <span style="opacity:.75;font-weight:600">' + taka(tkTotal()) + '</span>';
+      cur.tkFilter = old;
+    }
+    return `<button type="button" onclick="tkSetFilter('${key}')" style="flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1.5px solid ${on ? '#1f4a3a' : '#d6dfda'};background:${on ? '#1f4a3a' : '#fff'};color:${on ? '#fff' : '#1f4a3a'};font-size:12.5px;font-weight:700;white-space:nowrap">${label}${tot}</button>`;
+  };
+  const f = tkName();
+  const summary = f ? `<div class="no-print" style="font-size:12.5px;color:#5b6770;padding-bottom:4px">শুধু <b style="color:#b0206b">${f.t}</b> · ${bn(tkVisible().length)} সারি · মোট <b id="tk_f_total" style="color:#b0206b">${taka(tkTotal())}</b>${f.k === 'shabana' ? ' <span>(শাবানার আলাদা কলামের টাকা)</span>' : ''}</div>` : '';
+  return `<div class="no-print" style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch">${chip('', 'সবাই')}${TK_NAMES.map(n => chip(n.k, n.t)).join('')}</div>${summary}`;
+}
+function tkRowHtml(i, r, no){
+  const cell = (c, v, cls, ph, mode) => `<input value="${esc(v)}" data-tk="${c}" data-i="${i}" ${mode ? `inputmode="${mode}"` : ''} autocomplete="off" placeholder="${ph}" oninput="tkEdit(${i},'${c}',this)" onkeydown="tkKey(event,this)" class="xl-in ${cls}">`;
+  return `<tr><td class="xl-n">${bn(no ?? (i + 1))}</td><td>${cell('date', r.date, '', 'Date')}</td><td>${cell('sender', r.sender, '', 'Sender')}</td><td>${cell('name', r.name, '', 'Perticuler')}</td><td>${cell('amount', r.amount, 'text-right', '0', 'decimal')}</td>
+    <td class="xl-x no-print"><button type="button" tabindex="-1" onclick="tkDelRow(${i})" title="সারি মুছুন" class="text-rose-500"><i class="fa-solid fa-xmark text-xs"></i></button></td></tr>`;
+}
+function renderTakar(){
+  const vis = tkVisible(), total = tkTotal();
+  $('m-body').innerHTML = `
+    ${letterhead('ব্যক্তিগত — টাকার হিসাব')}
+    <div class="no-print flex items-center flex-wrap gap-x-4 gap-y-2"><h4 class="text-base font-bold" style="color:#b0206b"><i class="fa-solid fa-lock"></i> ব্যক্তিগত — টাকার হিসাব</h4>
+      <span class="text-[11px] text-slate-500">শুধু আমার ব্যক্তিগত হিসাব</span></div>
+    ${psTabsHtml()}
+    ${tkChipsHtml()}
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-end font-bold text-sm" style="color:#b0206b">
+        <span class="no-print flex gap-1.5"><button type="button" onclick="tkTrim()" class="px-2.5 h-7 rounded-lg border border-rose-200 text-[11px] font-semibold bg-white text-rose-600"><i class="fa-solid fa-eraser"></i> ফাঁকা সারি মুছুন</button>
+        <button type="button" onclick="tkAddRow()" class="px-2.5 h-7 rounded-lg border border-slate-200 text-[11px] font-semibold bg-white" style="color:#1f4a3a"><i class="fa-solid fa-plus"></i> সারি যোগ</button></span></div>
+      <div class="xl-wrap"><table class="xl xl-exp"><colgroup><col style="width:2.2rem"><col style="width:6.2rem"><col style="width:5.2rem"><col><col style="width:5.6rem"><col style="width:1.8rem"></colgroup><thead><tr><th>No</th><th>Date</th><th>Sender</th><th>Perticuler</th><th style="text-align:right">Amount</th><th class="no-print"></th></tr></thead>
+        <tbody id="tk_tb">${vis.length ? vis.map(([r, i], n) => tkRowHtml(i, r, n + 1)).join('') : `<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:10px">এই নামে কোনো হিসাব নেই</td></tr>`}</tbody>
+        <tfoot><tr><td></td><td></td><td></td><td>মোট</td><td id="tk_total" style="text-align:right">${taka(total)}</td><td class="no-print"></td></tr></tfoot></table></div></div>
+    <div class="no-print flex justify-end pt-1">
+      <button onclick="tkSave()" class="px-6 h-10 rounded-xl text-white text-sm font-semibold shadow hover:opacity-90" style="background:#1f4a3a"><i class="fa-solid fa-floppy-disk"></i> সেভ করুন</button></div>`;
+}
+function tkTotals(){
+  const t = tkTotal();
+  ['tk_total', 'tk_f_total'].forEach(id => { const e = $(id); if(e) e.textContent = taka(t); });
+}
+function tkEdit(i, c, el){
+  if(c === 'amount'){ const v = el.value.replace(/[^0-9০-৯.,+]/g, ''); if(v !== el.value) el.value = v; }
+  const r = tkData().rows[i]; if(!r) return;
+  r[c] = el.value; tkTotals();
+  clearTimeout(tkEdit.t); tkEdit.t = setTimeout(save, 300);
+}
+function tkAppend(){
+  const rows = tkData().rows; rows.push({date:'', sender:'', name:'', amount:'', shabana:''});
+  save(); renderTakar();
+  const i = rows.length - 1, n = document.querySelector(`#m-body input[data-tk="date"][data-i="${i}"]`);
+  if(n) n.focus();
+}
+function tkAddRow(){ cur.tkFilter = ''; tkAppend(); }
+function tkTrim(){
+  const d = tkData(), empty = r => !String(r.date||'').trim() && !String(r.sender||'').trim() && !String(r.name||'').trim() && !String(r.amount||'').trim();
+  const blanks = d.rows.filter(empty).length;
+  if(!blanks){ toast('মুছে ফেলার মতো ফাঁকা সারি নেই'); return; }
+  d.rows = d.rows.filter(r => !empty(r));
+  if(!d.rows.length) d.rows.push({date:'', sender:'', name:'', amount:'', shabana:''});
+  save(); renderTakar(); toast(bn(blanks) + 'টি ফাঁকা সারি মুছে ফেলা হয়েছে ✓');
+}
+function tkDelRow(i){
+  const d = tkData();
+  if(d.rows.length <= 1) d.rows[0] = {date:'', sender:'', name:'', amount:'', shabana:''}; else d.rows.splice(i, 1);
+  save(); renderTakar();
+}
+function tkKey(e, el){
+  const k = e.key; if(!['Enter', 'ArrowDown', 'ArrowUp'].includes(k)) return;
+  e.preventDefault();
+  const rows = [...document.querySelectorAll(`#m-body input[data-tk="${el.dataset.tk}"]`)];
+  const at = rows.indexOf(el), n = rows[k === 'ArrowUp' ? at - 1 : at + 1];
+  if(n){ n.focus(); n.select(); }
+}
+function tkSave(){
+  clearTimeout(tkEdit.t);
+  save(); renderTakar(); toast('টাকার হিসাব শিট সেভ হয়েছে ✓');
+}
+
 /* Personal: ছোট AED হিসাব */
+function renderAed(){
+  $('m-body').innerHTML = `
+    ${letterhead('ব্যক্তিগত — AED হিসাব')}
+    <div class="no-print flex items-center flex-wrap gap-x-4 gap-y-2"><h4 class="text-base font-bold" style="color:#b0206b"><i class="fa-solid fa-lock"></i> ব্যক্তিগত — AED হিসাব</h4>
+      <span class="text-[11px] text-slate-500">শুধু আমার ব্যক্তিগত হিসাব</span></div>
+    ${psTabsHtml()}
+    ${psAedHtml()}`;
+  psAedCalc();
+}
 function psAedHtml(){
   const a = DB.meta.psAed || {};
   const inp = (id, label, val, ph) => `<label style="flex:1;min-width:70px;font-size:11px;color:#5b6770">${label}<input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(val ?? '')}" placeholder="${ph}" oninput="psAedCalc('${id}')" style="width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #d6dfda;border-radius:8px;font-size:14px;font-weight:700;background:#fff"></label>`;
@@ -1853,7 +2038,7 @@ function psEdit(sec, i, c, el){
 function psAppend(sec){
   const s = psSheet(cur.month, true); s[sec].push({name:'', amount:'', note:''});
   const i = s[sec].length - 1, tb = $('ps_tb_' + sec);
-  if(tb) tb.insertAdjacentHTML('beforeend', psRowHtml(sec, i, s[sec][i]));
+  if(tb) tb.insertAdjacentHTML('beforeend', psRowHtml(sec, i, s[sec][i], tb.querySelectorAll('tr').length + 1));
   save();
 }
 function psAddRow(sec){
