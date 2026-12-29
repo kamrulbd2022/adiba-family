@@ -287,6 +287,20 @@ table.xl tfoot td{background:#f1f5f3;font-weight:700;padding:.45rem .5rem;border
 table.xl-inc tfoot td:nth-child(3){color:#059669}table.xl-exp tfoot td:nth-child(3){color:#e11d48}
 @media print{.xl-wrap{overflow:visible}.xl-in{padding:.25rem .4rem}}
 table.xl-tz{table-layout:fixed;min-width:320px}table.xl-tz th:nth-child(3),table.xl-tz td:nth-child(3){width:auto}table.xl-tz .xl-in{padding:.45rem .35rem}
+/* ব্যক্তিগত শিট প্রিন্ট: এক পেজে ছোট করে ফিট নয়, A4-এ পেজপ্রতি প্রায় ৩০ লাইন, বড় পাঠযোগ্য ফন্ট */
+@media print{
+  html.fit-one:has(#tz_tb),html.fit-one:has(#ps_tb_inc),
+  html.fit-one:has(#tz_tb) body,html.fit-one:has(#ps_tb_inc) body{height:auto !important;max-height:none !important;overflow:visible !important}
+  body.printing-modal:has(#tz_tb) #modal>div,
+  body.printing-modal:has(#ps_tb_inc) #modal>div{zoom:1 !important}
+  body:has(#tz_tb) table.xl,body:has(#ps_tb_inc) table.xl{font-size:12pt !important}
+  body:has(#tz_tb) table.xl th,body:has(#ps_tb_inc) table.xl th{font-size:11pt !important;padding:1.8mm .5rem !important}
+  body:has(#tz_tb) .xl-in,body:has(#ps_tb_inc) .xl-in{font-size:12pt !important;line-height:1.3 !important;padding:1.6mm .5rem !important}
+  body:has(#tz_tb) table.xl td.xl-n,body:has(#ps_tb_inc) table.xl td.xl-n{font-size:10.5pt !important}
+  body:has(#tz_tb) table.xl tfoot td,body:has(#ps_tb_inc) table.xl tfoot td{font-size:12pt !important;padding:2mm .5rem !important}
+  body:has(#tz_tb) table.xl tr,body:has(#ps_tb_inc) table.xl tr{break-inside:avoid}
+  body:has(#tz_tb) table.xl thead,body:has(#ps_tb_inc) table.xl thead{display:table-header-group}
+}
 /* প্রিন্টে প্রতিটি ঘর/সারি/কার্ডে স্পষ্ট বর্ডার */
 @media print{
   .xl-wrap{border:1.5px solid #1f2937 !important;border-radius:0 !important}
