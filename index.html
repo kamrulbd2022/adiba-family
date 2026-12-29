@@ -2075,8 +2075,7 @@ function psAedCalc(src){
   let aed = num('ps_aed'), rate = num('ps_rate') || 34.35, tk = num('ps_tk');
   if(src === 'ps_tk'){ aed = rate ? tk / rate : 0; $('ps_aed').value = aed ? String(Math.round(aed * 100) / 100) : ''; }
   else { tk = aed * rate; $('ps_tk').value = tk ? String(Math.round(tk)) : ''; }
-  const bonus = tk * 0.025;
-  $('ps_aed_out').innerHTML = tk ? `টাকা: <b>${taka(tk)}</b> · সরকারি বোনাস ২.৫%: <b>${taka(bonus)}</b> · বোনাসসহ মোট: <b>${taka(tk + bonus)}</b>` : 'AED বা টাকা লিখুন, হিসাব নিজে হবে';
+  $('ps_aed_out').innerHTML = tk ? `টাকা: <b>${taka(tk)}</b>` : 'AED বা টাকা লিখুন, হিসাব নিজে হবে';
   DB.meta.psAed = {aed:$('ps_aed').value, rate:$('ps_rate').value, tk:$('ps_tk').value};
   clearTimeout(psAedCalc.t); psAedCalc.t = setTimeout(save, 400);
 }
@@ -2084,50 +2083,44 @@ function psAedCalc(src){
 function aedListData(){
   if(!DB.data.personalAedList || !Array.isArray(DB.data.personalAedList.rows)){
     const d = new Date(), dt = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
-    DB.data.personalAedList = {rows:[{date:dt, aed:'1500', rate:'34.35'}]};
+    DB.data.personalAedList = {rows:[{date:dt, name:'', aed:'1500'}]};
   }
   return DB.data.personalAedList;
 }
-const aedRowCalc = r => { const aed = mbNum(r.aed), rate = mbNum(r.rate), tk = aed * rate, bonus = tk * 0.025; return {aed, rate, tk, bonus, total:tk + bonus}; };
+const aedRowCalc = r => ({aed: mbNum(r.aed)});
 const aedFmt = n => (Math.round(n * 100) / 100).toLocaleString('en-IN');
 function aedListRowHtml(i, r, no){
   const c = aedRowCalc(r);
   const cell = (k, v, cls, ph, mode) => `<input value="${esc(v)}" data-aedl="${k}" data-i="${i}" ${mode ? `inputmode="${mode}"` : ''} autocomplete="off" placeholder="${ph}" oninput="aedListEdit(${i},'${k}',this)" onkeydown="aedListKey(event,this)" class="xl-in ${cls}">`;
-  return `<tr><td class="xl-n">${bn(no ?? (i + 1))}</td><td>${cell('date', r.date, '', 'Date')}</td><td>${cell('aed', r.aed, 'text-right', '0', 'decimal')}</td><td>${cell('rate', r.rate, 'text-right', '34.35', 'decimal')}</td>
-    <td style="text-align:right;font-weight:700" id="aedl_tk_${i}">${c.tk ? taka(c.tk) : '—'}</td><td style="text-align:right" id="aedl_bn_${i}">${c.bonus ? taka(c.bonus) : '—'}</td><td style="text-align:right;font-weight:800" id="aedl_tt_${i}">${c.total ? taka(c.total) : '—'}</td>
+  return `<tr><td class="xl-n">${bn(no ?? (i + 1))}</td><td>${cell('date', r.date, '', 'Date')}</td><td>${cell('name', r.name || '', '', 'বিবরণ')}</td><td>${cell('aed', r.aed, 'text-right', '0', 'decimal')}</td>
     <td class="xl-x no-print"><button type="button" tabindex="-1" onclick="aedListDelRow(${i})" title="সারি মুছুন" class="text-rose-500"><i class="fa-solid fa-xmark text-xs"></i></button></td></tr>`;
 }
 function aedListHtml(){
   const rows = aedListData().rows;
-  const g = rows.reduce((a, r) => { const c = aedRowCalc(r); a.aed += c.aed; a.tk += c.tk; a.bonus += c.bonus; a.total += c.total; return a; }, {aed:0, tk:0, bonus:0, total:0});
+  const g = rows.reduce((a, r) => { a.aed += aedRowCalc(r).aed; return a; }, {aed:0});
   return `<div class="space-y-1.5">
     <div class="flex items-center justify-between font-bold text-sm" style="color:#0c4a6e"><span>AED তালিকা</span>
       <span class="no-print flex gap-1.5"><button type="button" onclick="aedListTrim()" class="px-2.5 h-7 rounded-lg border border-rose-200 text-[11px] font-semibold bg-white text-rose-600"><i class="fa-solid fa-eraser"></i> ফাঁকা সারি মুছুন</button>
       <button type="button" onclick="aedListAddRow()" class="px-2.5 h-7 rounded-lg border border-slate-200 text-[11px] font-semibold bg-white" style="color:#1f4a3a"><i class="fa-solid fa-plus"></i> সারি যোগ</button></span></div>
-    <div class="xl-wrap"><table class="xl xl-exp"><colgroup><col style="width:2.2rem"><col style="width:6.2rem"><col style="width:5.2rem"><col style="width:4.6rem"><col style="width:6rem"><col style="width:5.6rem"><col style="width:6.4rem"><col style="width:1.8rem"></colgroup>
-      <thead><tr><th>No</th><th>Date</th><th style="text-align:right">AED</th><th style="text-align:right">রেট</th><th style="text-align:right">টাকা</th><th style="text-align:right">বোনাস ২.৫%</th><th style="text-align:right">বোনাসসহ মোট</th><th class="no-print"></th></tr></thead>
+    <div class="xl-wrap"><table class="xl xl-exp"><colgroup><col style="width:2.2rem"><col style="width:6.2rem"><col><col style="width:6rem"><col style="width:1.8rem"></colgroup>
+      <thead><tr><th>No</th><th>Date</th><th>বিবরণ</th><th style="text-align:right">AED</th><th class="no-print"></th></tr></thead>
       <tbody id="aedl_tb">${rows.map((r, i) => aedListRowHtml(i, r)).join('')}</tbody>
-      <tfoot><tr><td></td><td>সর্বমোট</td><td id="aedl_g_aed" style="text-align:right">${aedFmt(g.aed)}</td><td></td><td id="aedl_g_tk" style="text-align:right">${taka(g.tk)}</td><td id="aedl_g_bn" style="text-align:right">${taka(g.bonus)}</td><td id="aedl_g_tt" style="text-align:right">${taka(g.total)}</td><td class="no-print"></td></tr></tfoot></table></div></div>`;
+      <tfoot><tr><td></td><td></td><td>সর্বমোট AED</td><td id="aedl_g_aed" style="text-align:right">${aedFmt(g.aed)}</td><td class="no-print"></td></tr></tfoot></table></div></div>`;
 }
 function aedListTotals(){
-  const rows = aedListData().rows, g = {aed:0, tk:0, bonus:0, total:0};
-  rows.forEach((r, i) => {
-    const c = aedRowCalc(r); g.aed += c.aed; g.tk += c.tk; g.bonus += c.bonus; g.total += c.total;
-    const set = (id, t) => { const e = $(id); if(e) e.textContent = t; };
-    set('aedl_tk_' + i, c.tk ? taka(c.tk) : '—'); set('aedl_bn_' + i, c.bonus ? taka(c.bonus) : '—'); set('aedl_tt_' + i, c.total ? taka(c.total) : '—');
-  });
-  const set = (id, t) => { const e = $(id); if(e) e.textContent = t; };
-  set('aedl_g_aed', aedFmt(g.aed)); set('aedl_g_tk', taka(g.tk)); set('aedl_g_bn', taka(g.bonus)); set('aedl_g_tt', taka(g.total));
+  const rows = aedListData().rows;
+  const total = rows.reduce((a, r) => a + aedRowCalc(r).aed, 0);
+  const e = $('aedl_g_aed'); if(e) e.textContent = aedFmt(total);
 }
 function aedListEdit(i, c, el){
-  if(c !== 'date'){ const v = el.value.replace(/[^0-9০-৯.,+]/g, ''); if(v !== el.value) el.value = v; }
+  if(c === 'aed'){ const v = el.value.replace(/[^0-9০-৯.,+]/g, ''); if(v !== el.value) el.value = v; }
   const rows = aedListData().rows, r = rows[i]; if(!r) return;
   r[c] = el.value; aedListTotals();
   clearTimeout(aedListEdit.t); aedListEdit.t = setTimeout(save, 300);
-  if(i === rows.length - 1 && (String(r.date || '').trim() || String(r.aed || '').trim())) aedListAppend();
+  if(i === rows.length - 1 && (String(r.date || '').trim() || String(r.name || '').trim() || String(r.aed || '').trim())) aedListAppend();
 }
 function aedListAppend(){
-  const rows = aedListData().rows; rows.push({date:'', aed:'', rate:'34.35'});
+  const rows = aedListData().rows; rows.push({date:'', name:'', aed:''});
   const i = rows.length - 1, tb = $('aedl_tb');
   if(tb) tb.insertAdjacentHTML('beforeend', aedListRowHtml(i, rows[i], tb.querySelectorAll('tr').length + 1));
   save();
@@ -2138,16 +2131,16 @@ function aedListAddRow(){
   if(n) n.focus();
 }
 function aedListTrim(){
-  const d = aedListData(), empty = r => !String(r.date || '').trim() && !String(r.aed || '').trim();
+  const d = aedListData(), empty = r => !String(r.date || '').trim() && !String(r.name || '').trim() && !String(r.aed || '').trim();
   const blanks = d.rows.filter(empty).length;
   if(!blanks){ toast('মুছে ফেলার মতো ফাঁকা সারি নেই'); return; }
   d.rows = d.rows.filter(r => !empty(r));
-  if(!d.rows.length) d.rows.push({date:'', aed:'', rate:'34.35'});
+  if(!d.rows.length) d.rows.push({date:'', name:'', aed:''});
   save(); renderAed(); toast(bn(blanks) + 'টি ফাঁকা সারি মুছে ফেলা হয়েছে ✓');
 }
 function aedListDelRow(i){
   const d = aedListData();
-  if(d.rows.length <= 1) d.rows[0] = {date:'', aed:'', rate:'34.35'}; else d.rows.splice(i, 1);
+  if(d.rows.length <= 1) d.rows[0] = {date:'', name:'', aed:''}; else d.rows.splice(i, 1);
   save(); renderAed();
 }
 function aedListKey(e, el){
